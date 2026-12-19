@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CS2D — Dust II Tactical Simulation</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Flashbang blind overlay -->
+    <div id="flashOverlay"></div>
+
+    <!-- Damage vignette -->
+    <div id="damageOverlay"></div>
+
+    <!-- Title / Main Menu Overlay (live skirmish runs behind it) -->
+    <div id="menuOverlay" class="overlay">
+      <div class="menu-card">
+        <div class="menu-badge">TOP-DOWN TACTICAL SIM</div>
+        <h1 class="menu-title">CS<span>2D</span></h1>
+        <p class="menu-subtitle" id="menuSubtitle">DE_DUST2 &nbsp;·&nbsp; 5v5 &nbsp;·&nbsp; FIRST TO 7</p>
+
+        <div id="menuRankCard" class="rank-banner">
+          <div class="rank-left">
+            <span class="rank-badge-icon" id="menuRankBadge">GN</span>
+            <div class="rank-text">
+              <div class="rank-tier" id="menuRankName">GOLD NOVA</div>
+              <div class="rank-meta" id="menuRankMeta">0W · 0L · 0 Streak</div>
+            </div>
+          </div>
+          <div class="rank-right">
+            <div class="rank-elo" id="menuRankElo">★ 0</div>
+            <div class="rank-elo-lbl">MVP RANK</div>
+          </div>
+        </div>
+
+        <div class="menu-section">
+          <label class="menu-label">GAME MODE</label>
+          <div class="segmented" id="modeSelector">
+            <button class="seg-btn active" data-mode="comp">5v5</button>
+            <button class="seg-btn" data-mode="rush">3v3 Rush</button>
+            <button class="seg-btn" data-mode="2v2">2v2</button>
+            <button class="seg-btn" data-mode="1v1">1v1</button>
+            <button class="seg-btn" data-mode="dm">DM</button>
+            <button class="seg-btn" data-mode="practice">Practice</button>
+          </div>
+        </div>
+
+        <div class="menu-section">
+          <label class="menu-label">CHOOSE MAP (16 MAPS)</label>
+          <div class="map-grid" id="mapSelector">
+            <button class="seg-btn active" data-map="dust2">Dust II</button>
+            <button class="seg-btn" data-map="mirage">Mirage</button>
+            <button class="seg-btn" data-map="anubis">Anubis</button>
+            <button class="seg-btn" data-map="inferno">Inferno</button>
+            <button class="seg-btn" data-map="nuke">Nuke</button>
+            <button class="seg-btn" data-map="overpass">Overpass</button>
+            <button class="seg-btn" data-map="ancient">Ancient</button>
+            <button class="seg-btn" data-map="vertigo">Vertigo</button>
+            <button class="seg-btn" data-map="train">Train</button>
+            <button class="seg-btn" data-map="office">Office</button>
+            <button class="seg-btn" data-map="italy">Italy</button>
+            <button class="seg-btn" data-map="cache">Cache</button>
+            <button class="seg-btn" data-map="cobblestone">Cobblestone</button>
+            <button class="seg-btn" data-map="jungle">🌳 Jungle</button>
+            <button class="seg-btn" data-map="house">🏠 House</button>
+            <button class="seg-btn" data-map="skybridges">🌉 Bridges</button>
+          </div>
+        </div>
+
+        <div class="menu-section">
+          <label class="menu-label">CHOOSE SIDE</label>
+          <div class="segmented" id="sideSelector">
+            <button class="seg-btn active ct" data-side="CT">
+              <span class="seg-dot"></span>Counter-Terrorist
+            </button>
+            <button class="seg-btn t" data-side="T">
+              <span class="seg-dot"></span>Terrorist
+            </button>
+          </div>
+        </div>
+
+        <div class="menu-section">
+          <label class="menu-label">BOT DIFFICULTY</label>
+          <div class="segmented" id="diffSelector">
+            <button class="seg-btn" data-diff="easy">Easy</button>
+            <button class="seg-btn active" data-diff="normal">Normal</button>
+            <button class="seg-btn" data-diff="pro">Pro</button>
+          </div>
+        </div>
+
+        <button id="playBtn" class="play-btn">PLAY DUST II</button>
+        <div class="menu-sub-btns">
+          <button id="openSkinsBtn" class="sec-btn rank-open-btn skins-open-btn">🎨 SKINS &amp; KNIVES</button>
+          <button id="openRanksBtn" class="sec-btn rank-open-btn">🏆 RANKINGS</button>
+        </div>
+
+        <div class="controls-strip">
+          <span><kbd>WASD</kbd> / <kbd>ZQSD</kbd> Move</span>
+          <span><kbd>Shift</kbd> Walk</span>
+          <span><kbd>LMB</kbd> Fire / Throw</span>
+          <span><kbd>RMB</kbd> Scope / Lob</span>
+          <span><kbd>R</kbd> Reload</span>
+          <span><kbd>B</kbd> Buy</span>
+          <span><kbd>E</kbd> Plant / Defuse</span>
+          <span><kbd>1-5</kbd> Slots</span>
+          <span><kbd>Tab</kbd> Scores</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Match HUD -->
+    <div id="hud" class="hidden">
+      <!-- Top-Left: Radar Minimap -->
+      <div id="radarPanel">
+        <canvas id="radarCanvas" width="210" height="184"></canvas>
+        <div id="calloutLabel">T Spawn</div>
+      </div>
+
+      <!-- Top-Center: Round / Score / Alive Bar -->
+      <div id="topBar">
+        <div class="team-pips ct-pips" id="ctPips"></div>
+        <div id="scoreBox">
+          <span class="score-ct" id="ctScore">0</span>
+          <div id="timerBox">
+            <div id="roundTimer">01:55</div>
+            <div id="phaseLabel">ROUND 1</div>
+          </div>
+          <span class="score-t" id="tScore">0</span>
+        </div>
+        <div class="team-pips t-pips" id="tPips"></div>
+      </div>
+
+      <!-- Top-Right: Killfeed -->
+      <div id="killfeed"></div>
+
+      <!-- Center: Round Status / Buy Phase Prompt / Spec Banner -->
+      <div id="centerBanner" class="hidden">
+        <div id="bannerTitle"></div>
+        <div id="bannerSub"></div>
+      </div>
+
+      <div id="buyPrompt" class="hidden">
+        <kbd>B</kbd> BUY MENU &nbsp;·&nbsp; <span id="buyPromptTime">15s</span>
+      </div>
+
+      <div id="actionPrompt" class="hidden"></div>
+
+      <div id="unlockToast" class="hidden"></div>
+
+      <div id="specBanner" class="hidden">
+        <span id="specName">SPECTATING</span>
+        <span class="spec-hint">Click or <kbd>Space</kbd> to switch teammate</span>
+      </div>
+
+      <!-- Bottom-Left: Health, Armor, Money -->
+      <div id="bottomLeft" class="hud-card">
+        <div class="stat-row">
+          <div class="stat-block hp-block">
+            <span class="stat-icon">+</span>
+            <span id="hpValue" class="stat-val">100</span>
+          </div>
+          <div class="stat-block armor-block">
+            <span class="stat-icon" id="armorIcon">◈</span>
+            <span id="armorValue" class="stat-val">0</span>
+          </div>
+          <div class="money-block">
+            <span id="moneyValue">$800</span>
+          </div>
+        </div>
+        <div class="hp-bar-track">
+          <div id="hpBarFill"></div>
+        </div>
+      </div>
+
+      <!-- Bottom-Right: Weapon & Utility Slots -->
+      <div id="bottomRight" class="hud-card">
+        <div id="slotsRow"></div>
+        <div id="ammoRow">
+          <span id="weaponName">USP-S</span>
+          <div class="ammo-nums">
+            <span id="ammoClip">12</span>
+            <span class="ammo-sep">/</span>
+            <span id="ammoReserve">24</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mute & Help tiny toggles -->
+      <div id="miniControls">
+        <button id="hudSkinsBtn" title="Skins & Knives">🎨</button>
+        <button id="muteBtn" title="Toggle Sound">🔊</button>
+        <button id="pauseBtn" title="Menu / Restart">☰</button>
+      </div>
+    </div>
+
+    <!-- Buy Menu Overlay -->
+    <div id="buyMenu" class="overlay hidden">
+      <div class="buy-card">
+        <div class="buy-header">
+          <div>
+            <h2>BUY MENU</h2>
+            <span id="buySideLabel" class="buy-sub">COUNTER-TERRORIST</span>
+          </div>
+          <div class="buy-right-meta">
+            <span id="buyTimerBadge">15s</span>
+            <span id="buyMoney">$800</span>
+            <button id="closeBuyBtn" class="close-btn">✕</button>
+          </div>
+        </div>
+        <div class="buy-grid" id="buyGrid"></div>
+        <div id="buyPreviewBar" class="buy-preview-bar hidden">
+          <canvas id="buyPreviewCanvas" width="420" height="130"></canvas>
+          <div class="buy-preview-info">
+            <div class="buy-preview-top">
+              <span id="bpWeaponName" class="bp-wpn-name">AK-47</span>
+              <span id="bpPrice" class="bp-price">$2700</span>
+            </div>
+            <div class="buy-preview-skin-row">
+              <span id="bpSkinName" class="bp-skin-name">Standard Finish</span>
+              <span id="bpRarity" class="bp-rarity">DEFAULT</span>
+            </div>
+            <div id="bpStats" class="bp-stats"></div>
+          </div>
+        </div>
+        <div class="buy-footer">
+          <span>Click an item to buy &nbsp;·&nbsp; <kbd>B</kbd> or <kbd>Esc</kbd> to close</span>
+          <button id="autoBuyBtn" class="auto-buy-btn">AUTO BUY</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scoreboard (Hold Tab) -->
+    <div id="scoreboard" class="overlay hidden">
+      <div class="sb-card">
+        <div class="sb-header">
+          <span id="sbMapName">DE_DUST2</span>
+          <span id="sbScoreText">CT 0 : 0 T</span>
+          <span id="sbRoundText">ROUND 1 / 12</span>
+        </div>
+        <div class="sb-tables" id="sbTables"></div>
+      </div>
+    </div>
+
+    <!-- Match Over Overlay -->
+    <div id="matchOver" class="overlay hidden">
+      <div class="menu-card match-over-card">
+        <div class="menu-badge" id="matchOverBadge">MATCH COMPLETE</div>
+        <h1 class="menu-title" id="matchOverTitle">VICTORY</h1>
+        <p class="menu-subtitle" id="matchOverScore">CT 7 — 4 T</p>
+
+        <div id="matchRankUpdate" class="rank-update-card"></div>
+        <div id="roundHistoryStrip" class="round-strip"></div>
+        <div id="matchOverStats" class="match-stats"></div>
+        <div id="matchOverBoard" class="mo-board"></div>
+
+        <div class="menu-actions mo-actions">
+          <button id="rematchBtn" class="play-btn">PLAY AGAIN</button>
+          <button id="menuReturnBtn" class="sec-btn">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Local Rankings & Match History Overlay -->
+    <div id="rankingsOverlay" class="overlay hidden">
+      <div class="buy-card ranks-card">
+        <div class="buy-header">
+          <div>
+            <h2>RANKINGS &amp; HISTORY</h2>
+            <span class="buy-sub">LOCAL BROWSER LEADERBOARD</span>
+          </div>
+          <div class="buy-right-meta">
+            <button id="resetStatsBtn" class="reset-stats-btn" title="Clear local profile">RESET</button>
+            <button id="closeRanksBtn" class="close-btn">✕</button>
+          </div>
+        </div>
+        <div id="rankingsContent"></div>
+      </div>
+    </div>
+  </div>
+
+    <!-- Skins & Knives Loadout Overlay -->
+    <div id="skinsOverlay" class="overlay hidden">
+      <div class="buy-card skins-card">
+        <div class="buy-header">
+          <div>
+            <h2>SKINS &amp; KNIVES</h2>
+            <span class="buy-sub" id="skinsKillProgress">🎯 0 KILLS · UNLOCK SKINS BY GETTING KILLS</span>
+          </div>
+          <div class="buy-right-meta">
+            <button id="applyAllSkinBtn" class="auto-buy-btn" title="Equip selected skin on every weapon">APPLY TO ALL</button>
+            <button id="closeSkinsBtn" class="close-btn">✕</button>
+          </div>
+        </div>
+        <div class="skins-layout">
+          <div id="skinsWeaponList" class="skins-wpn-list"></div>
+          <div class="skins-main">
+            <div class="skins-preview-box">
+              <canvas id="skinPreviewCanvas" width="460" height="150"></canvas>
+              <div class="skins-preview-meta">
+                <span id="skinPreviewTitle">AK-47 | ASIIMOV</span>
+                <span id="skinPreviewRarity" class="rarity-pill">COVERT</span>
+              </div>
+            </div>
+            <div id="skinsGrid" class="skins-grid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  <!-- Scripts in dependency order (works over file:// and http://) -->
+  <script src="js/maps_extra.js"></script>
+  <script src="js/maps_pool.js"></script>
+  <script src="js/map_skybridges.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/weapons.js"></script>
+  <script src="js/skins.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
