@@ -3112,6 +3112,24 @@
       chips.push(`<span class="slot-chip ${viewer.activeSlot === 6 ? 'active' : ''}">6 ZEUS${zCd > 0 ? `(${zCd}s)` : ''}</span>`);
     }
     ui.slotsRow.innerHTML = chips.join('');
+
+    // Auto-enable clean mobile combat HUD (hide radar & bottom bars after buying so map is HUGE!)
+    const mobMiniEl = document.getElementById('mobMiniStats');
+    const isTouch = document.body.classList.contains('touch-mode');
+    const autoClean = isTouch && mode === 'playing' && !buyMenuOpen && phase === 'live' && (mobHudForceShow === false);
+    document.body.classList.toggle('mob-clean', autoClean);
+    if (mobMiniEl) {
+      mobMiniEl.classList.toggle('hidden', !autoClean);
+      if (autoClean) {
+        const hpEl = document.getElementById('mobHpVal');
+        const amEl = document.getElementById('mobAmmoVal');
+        if (hpEl) hpEl.textContent = `❤ ${Math.max(0, Math.round(viewer.hp))}`;
+        if (amEl) {
+          const aw = viewer.getActiveWeapon();
+          amEl.textContent = !aw ? '—' : (aw.def.zeus ? ((viewer.zeusCooldown || 0) <= 0 ? '⚡ RDY' : `⚡ ${Math.ceil(viewer.zeusCooldown)}s`) : (aw.def.melee ? 'KNIFE' : (viewer.reloading ? 'RELOAD' : `${aw.clip}/${aw.reserve}`)));
+        }
+      }
+    }
   }
 
   function canPlayerBuy(p) {
@@ -3679,8 +3697,13 @@
 
   // Events
   function resize() {
-    viewW = window.innerWidth;
-    viewH = window.innerHeight;
+    // If device physically rotated into true landscape, drop CSS fallback so it never double-rotates!
+    if (window.innerWidth > window.innerHeight && document.body.classList.contains('force-landscape')) {
+      document.body.classList.remove('force-landscape');
+    }
+    const forced = document.body.classList.contains('force-landscape');
+    viewW = forced ? window.innerHeight : window.innerWidth;
+    viewH = forced ? window.innerWidth : window.innerHeight;
     canvas.width = viewW;
     canvas.height = viewH;
     // Automatically re-fit full map camera when rotating phone between portrait & landscape!
@@ -3727,6 +3750,7 @@
   });
 
   // Mobile / Touch Controls State (unified Pointer Events: works on phones, tablets, & PC mouse!)
+  let mobHudForceShow = false;
   const touchState = {
     moveActive: false, moveX: 0, moveY: 0,
     aimActive: false, hasAimed: false, aimAngle: 0, aimFire: false,
@@ -3770,6 +3794,13 @@
       const cy = rect.top + rect.height / 2;
       let dx = clientX - cx;
       let dy = clientY - cy;
+      // Inverse 90deg transform when CSS Force Landscape is active!
+      if (document.body.classList.contains('force-landscape')) {
+        const rx = dy;
+        const ry = -dx;
+        dx = rx;
+        dy = ry;
+      }
       const dist = Math.hypot(dx, dy);
       if (dist > maxR) {
         dx = (dx / dist) * maxR;
@@ -3876,20 +3907,28 @@
     }
   });
 
+  const btnHudMob = document.getElementById('btnHudMob');
+  if (btnHudMob) {
+    btnHudMob.addEventListener('click', () => {
+      mobHudForceShow = !mobHudForceShow;
+      updateHUD();
+    });
+  }
+
   const btnOrientMob = document.getElementById('btnOrientMob');
   if (btnOrientMob) {
-    btnOrientMob.addEventListener('click', async () => {
+    btnOrientMob.addEventListener('click', () => {
+      const willForce = !document.body.classList.contains('force-landscape');
+      document.body.classList.toggle('force-landscape', willForce);
+      resize();
+      // Best-effort non-blocking fullscreen (never stalls CSS 90° Landscape rotation!)
       try {
-        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-          await document.documentElement.requestFullscreen();
-        } else if (document.fullscreenElement && document.exitFullscreen) {
-          await document.exitFullscreen();
-        }
-        if (screen.orientation && screen.orientation.lock) {
-          await screen.orientation.lock('landscape');
+        if (willForce && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else if (!willForce && document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
         }
       } catch (_) {}
-      setTimeout(() => { resize(); }, 180);
     });
   }
 
