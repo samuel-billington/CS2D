@@ -18,7 +18,7 @@
   const RUSH_TIME = 180;
   const RUSH_RESPAWN_TIME = 2.5;
   const RUSH_TOWER_R = 115;
-  const BOMB_TIME = 40;
+  const BOMB_TIME = 30;
   const PLANT_TIME = 3.2;
   const DEFUSE_TIME_BASE = 10.0;
   const DEFUSE_TIME_KIT = 5.0;
@@ -1723,7 +1723,7 @@
             p.money = Math.min(16000, p.money + 300);
             for (const t of players) if (t.team === 'T') t.money = Math.min(16000, t.money + 800);
             Audio.playPlant();
-            showBanner(`BOMB PLANTED — SITE ${bomb.site}`, '40 SECONDS TO DETONATION', 2.4, '#f87171');
+            showBanner(`BOMB PLANTED — SITE ${bomb.site}`, `${BOMB_TIME} SECONDS TO DETONATION`, 2.4, '#f87171');
             for (const pl of players) if (pl.isBot) pl.ai.path = []; // Immediate retake/post-plant repath
           }
         } else if (!defusingThisFrame && p.team === 'CT' && bomb.planted && !bomb.exploded && Math.hypot(p.x - bomb.x, p.y - bomb.y) < 58) {
