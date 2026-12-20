@@ -1420,7 +1420,7 @@
     if (mLen > 0) { input.moveX /= mLen; input.moveY /= mLen; }
 
     // World mouse angle (overridden cleanly by right virtual stick on mobile!)
-    if (touchState.aimActive) {
+    if (touchState.aimActive || (document.body.classList.contains('touch-mode') && touchState.hasAimed)) {
       input.aimAngle = touchState.aimAngle;
     } else {
       const worldMx = cam.x + (mouse.x - viewW / 2) / cam.zoom;
@@ -3600,6 +3600,12 @@
     viewH = window.innerHeight;
     canvas.width = viewW;
     canvas.height = viewH;
+    // Automatically re-fit full map camera when rotating phone between portrait & landscape!
+    if (MapData && MapData.W && cam && mode === 'playing') {
+      cam.zoom = Math.min(viewW / MapData.W, viewH / MapData.H) * 0.96;
+      cam.x = MapData.W / 2;
+      cam.y = MapData.H / 2;
+    }
   }
   window.addEventListener('resize', resize);
   resize();
@@ -3637,10 +3643,10 @@
     }
   });
 
-  // Mobile / Touch Controls State (multi-touch dual-stick + action buttons)
+  // Mobile / Touch Controls State (unified Pointer Events: works on phones, tablets, & PC mouse!)
   const touchState = {
     moveActive: false, moveX: 0, moveY: 0,
-    aimActive: false, aimAngle: 0, aimFire: false,
+    aimActive: false, hasAimed: false, aimAngle: 0, aimFire: false,
     fireHold: false, fireJust: false,
     useHold: false, reloadTap: false, scopeTap: false,
   };
@@ -3689,34 +3695,30 @@
       thumbEl.style.transform = `translate(${dx}px, ${dy}px)`;
       onUpdate(true, dx / maxR, dy / maxR, Math.min(1, dist / maxR));
     };
-    const endStick = () => {
+    const endStick = (pointerId) => {
+      if (activeId === null) return;
+      if (pointerId !== undefined && pointerId !== activeId) return;
       activeId = null;
       thumbEl.style.transform = 'translate(0px, 0px)';
       onUpdate(false, 0, 0, 0);
     };
-    padEl.addEventListener('touchstart', (e) => {
+    padEl.addEventListener('pointerdown', (e) => {
       if (activeId !== null) return;
-      const t = e.changedTouches[0];
-      activeId = t.identifier;
+      activeId = e.pointerId;
+      try { padEl.setPointerCapture(e.pointerId); } catch (_) {}
       Audio.unlock();
-      handlePoint(t.clientX, t.clientY);
+      handlePoint(e.clientX, e.clientY);
       e.preventDefault();
-    }, { passive: false });
-    padEl.addEventListener('touchmove', (e) => {
-      for (const t of e.changedTouches) {
-        if (t.identifier === activeId) {
-          handlePoint(t.clientX, t.clientY);
-          e.preventDefault();
-          break;
-        }
-      }
-    }, { passive: false });
-    padEl.addEventListener('touchend', (e) => {
-      for (const t of e.changedTouches) {
-        if (t.identifier === activeId) { endStick(); break; }
-      }
+      e.stopPropagation();
     });
-    padEl.addEventListener('touchcancel', endStick);
+    padEl.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== activeId) return;
+      handlePoint(e.clientX, e.clientY);
+      e.preventDefault();
+    });
+    padEl.addEventListener('pointerup', (e) => endStick(e.pointerId));
+    padEl.addEventListener('pointercancel', (e) => endStick(e.pointerId));
+    padEl.addEventListener('lostpointercapture', (e) => endStick(e.pointerId));
   }
 
   bindJoystick(document.getElementById('joyMove'), document.getElementById('joyMoveThumb'), (active, nx, ny) => {
@@ -3728,6 +3730,7 @@
   bindJoystick(document.getElementById('joyAim'), document.getElementById('joyAimThumb'), (active, nx, ny, mag) => {
     touchState.aimActive = active && mag > 0.14;
     if (touchState.aimActive) {
+      touchState.hasAimed = true;
       touchState.aimAngle = Math.atan2(ny, nx);
     }
     // Auto-fire smoothly when pushing the right aim stick past 76% edge!
@@ -3738,14 +3741,26 @@
   const bindHoldBtn = (id, onChange) => {
     const el = document.getElementById(id);
     if (!el) return;
-    const start = (e) => { e.preventDefault(); Audio.unlock(); el.classList.add('active'); onChange(true); };
-    const stop = (e) => { e.preventDefault(); el.classList.remove('active'); onChange(false); };
-    el.addEventListener('touchstart', start, { passive: false });
-    el.addEventListener('touchend', stop, { passive: false });
-    el.addEventListener('touchcancel', stop, { passive: false });
-    el.addEventListener('mousedown', start);
-    el.addEventListener('mouseup', stop);
-    el.addEventListener('mouseleave', () => { el.classList.remove('active'); onChange(false); });
+    let activePtr = null;
+    const start = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      activePtr = e.pointerId;
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      Audio.unlock();
+      el.classList.add('active');
+      onChange(true);
+    };
+    const stop = (e) => {
+      if (activePtr !== null && e.pointerId !== undefined && e.pointerId !== activePtr) return;
+      activePtr = null;
+      el.classList.remove('active');
+      onChange(false);
+    };
+    el.addEventListener('pointerdown', start);
+    el.addEventListener('pointerup', stop);
+    el.addEventListener('pointercancel', stop);
+    el.addEventListener('lostpointercapture', stop);
   };
 
   bindHoldBtn('btnFireMob', (down) => {
