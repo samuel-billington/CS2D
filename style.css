@@ -1900,11 +1900,13 @@ body.touch-mode.mob-clean .mob-top-left {
 }
 
 body.touch-mode.mob-clean .mob-left-pad {
-  bottom: max(14px, env(safe-area-inset-bottom));
+  bottom: max(46px, calc(env(safe-area-inset-bottom) + 38px));
+  left: max(28px, calc(env(safe-area-inset-left) + 18px));
 }
 
 body.touch-mode.mob-clean .mob-right-pad {
-  bottom: max(14px, env(safe-area-inset-bottom));
+  bottom: max(46px, calc(env(safe-area-inset-bottom) + 38px));
+  right: max(28px, calc(env(safe-area-inset-right) + 18px));
 }
 
 body.touch-mode.mob-clean .mob-joy {
@@ -1972,13 +1974,13 @@ body.force-landscape .mob-right-pad {
 }
 
 body.force-landscape .mob-left-pad {
-  left: 16px !important;
-  bottom: 14px !important;
+  left: 34px !important;
+  bottom: 52px !important;
 }
 
 body.force-landscape .mob-right-pad {
-  right: 16px !important;
-  bottom: 14px !important;
+  right: 34px !important;
+  bottom: 52px !important;
 }
 
 body.force-landscape .mob-top-left {
