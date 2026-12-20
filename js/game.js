@@ -3170,6 +3170,48 @@
     return false;
   }
 
+  let buyPadCol = 0;
+  let buyPadRow = 0;
+
+  function getBuyColBtns() {
+    if (!buyGridEl) return [];
+    return Array.from(buyGridEl.querySelectorAll('.buy-col'))
+      .map(col => Array.from(col.querySelectorAll('.buy-item')))
+      .filter(arr => arr.length > 0);
+  }
+
+  function applyBuyPadFocus(showPreview = true) {
+    const cols = getBuyColBtns();
+    if (!cols.length) return null;
+    buyGridEl.querySelectorAll('.buy-item.pad-focus').forEach(el => el.classList.remove('pad-focus'));
+    buyPadCol = ((buyPadCol % cols.length) + cols.length) % cols.length;
+    const colBtns = cols[buyPadCol];
+    buyPadRow = Math.max(0, Math.min(colBtns.length - 1, buyPadRow));
+    const btn = colBtns[buyPadRow];
+    if (btn) {
+      btn.classList.add('pad-focus');
+      try { btn.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {}
+      if (showPreview) {
+        updateBuyHoverPreview((btn.dataset.kind || 'wpn') === 'wpn' ? btn.dataset.buy : null);
+      }
+    }
+    return btn;
+  }
+
+  function moveBuyPadFocus(dCol, dRow) {
+    const cols = getBuyColBtns();
+    if (!cols.length) return;
+    if (dCol !== 0) {
+      buyPadCol = (buyPadCol + dCol + cols.length) % cols.length;
+      buyPadRow = Math.min(buyPadRow, cols[buyPadCol].length - 1);
+    }
+    if (dRow !== 0) {
+      const len = cols[buyPadCol].length;
+      buyPadRow = (buyPadRow + dRow + len) % len;
+    }
+    applyBuyPadFocus(true);
+  }
+
   function openBuyMenu() {
     const me = getMyPlayer();
     if (!canPlayerBuy(me)) return;
@@ -3177,6 +3219,7 @@
     buyMenuEl.classList.remove('hidden');
     canvas.classList.add('show-cursor');
     renderBuyMenu();
+    if (gamepadState.connected) applyBuyPadFocus(true);
   }
 
   function closeBuyMenu() {
@@ -3265,6 +3308,9 @@
       updateBuyHoverPreview(buyHoverWeaponId);
     } else {
       updateBuyHoverPreview(null);
+    }
+    if (buyMenuOpen && gamepadState.connected) {
+      applyBuyPadFocus(false);
     }
   }
 
@@ -3828,6 +3874,8 @@
     holdingScores: false,
     lastMouseMoveMs: 0,
     lastStickAimMs: 0,
+    buyNavDir: '',
+    buyNavNextMs: 0,
   };
 
   function detectGamepadLabel(gp) {
@@ -4018,6 +4066,44 @@
       }
 
       const me = getMyPlayer();
+      if (buyMenuOpen) {
+        // Controller navigation inside Buy Menu (D-Pad OR Left Stick with smooth repeat!)
+        let navDir = '';
+        let dCol = 0, dRow = 0;
+        if (isDown(12) || ly < -0.55) { navDir = 'U'; dRow = -1; }
+        else if (isDown(14) || ly > 0.55) { navDir = 'D'; dRow = 1; }
+        else if (isDown(15) || lx < -0.55) { navDir = 'L'; dCol = -1; }
+        else if (isDown(13) || lx > 0.55) { navDir = 'R'; dCol = 1; }
+
+        const nowMs = performance.now();
+        if (navDir) {
+          if (navDir !== gamepadState.buyNavDir) {
+            moveBuyPadFocus(dCol, dRow);
+            gamepadState.buyNavDir = navDir;
+            gamepadState.buyNavNextMs = nowMs + 280;
+          } else if (nowMs >= gamepadState.buyNavNextMs) {
+            moveBuyPadFocus(dCol, dRow);
+            gamepadState.buyNavNextMs = nowMs + 155;
+          }
+        } else {
+          gamepadState.buyNavDir = '';
+        }
+
+        if (justPressed(0)) { // Cross / A -> Buy selected item
+          const btn = applyBuyPadFocus(false);
+          if (btn && btn.dataset.disabled !== '1') {
+            buyItem(btn.dataset.buy, btn.dataset.kind);
+            applyBuyPadFocus(true);
+          }
+        }
+        if (justPressed(2)) { // Square / X -> Auto Buy
+          autoBuy();
+          applyBuyPadFocus(true);
+        }
+      } else {
+        gamepadState.buyNavDir = '';
+      }
+
       if (me && me.alive && !buyMenuOpen && !skinsMenuOpen && !scoreboardOpen) {
         if (justPressed(5)) cycleWeaponDir(1);   // R1 -> Next weapon
         if (justPressed(4)) cycleWeaponDir(-1);  // L1 -> Prev weapon

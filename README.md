@@ -36,6 +36,6 @@ Plug in or pair via Bluetooth any standard controller (**Google Stadia Controlle
 - **R2**: Fire / Throw Grenade · **L2**: Scope (`1X`/`2X`) / Lob Grenade
 - **R1 / L1**: Next / Previous Weapon
 - **Square / X**: Reload · **Cross / A**: Plant / Defuse C4 (or Play / Rematch)
-- **Triangle / Y**: Toggle Buy Menu · **Circle / B**: Close Menu / Knife
+- **Triangle / Y**: Toggle Buy Menu (navigate with **D-Pad / Left Stick**, **Cross / A** to buy, **Square / X** for Auto Buy) · **Circle / B**: Close Menu / Knife
 - **D-Pad**: Up = Primary, Right = Pistol, Down = Knife, Left = Zeus / Grenades
 - **Share / Select**: Hold Scoreboard · **Options / Menu**: Return to Menu
