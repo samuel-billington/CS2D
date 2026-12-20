@@ -445,20 +445,44 @@
         shouldHold = dToTower < tw.r * 0.85;
       }
     } else if (ctx.bomb.planted) {
+      if (!ai.wasBombPlanted) {
+        ai.wasBombPlanted = true;
+        ai.path = [];
+        ai.repathTimer = 0;
+      }
       if (bot.team === 'CT') {
-        // Check if I should be the defuser (closest alive CT to bomb)
         const distToBomb = Math.hypot(ctx.bomb.x - bot.x, ctx.bomb.y - bot.y);
-        const closerCt = ctx.players.some(p =>
-          p.alive && p.team === 'CT' && p.id !== bot.id &&
-          Math.hypot(ctx.bomb.x - p.x, ctx.bomb.y - p.y) < distToBomb - 20
+        const otherDefusing = ctx.bomb.defuserId !== null && ctx.bomb.defuserId !== bot.id;
+        // Compare only against other alive CT BOTS so bots never stall waiting for an idle human player!
+        const closerCtBot = ctx.players.some(p =>
+          p.alive && p.team === 'CT' && p.isBot && p.id !== bot.id &&
+          Math.hypot(ctx.bomb.x - p.x, ctx.bomb.y - p.y) < distToBomb - 14
         );
-        if (!closerCt && distToBomb < 52) {
+        // Defuse immediately if in range and nobody else is currently defusing
+        if (!otherDefusing && distToBomb < 56 && (!closerCtBot || ctx.bomb.defuserId === bot.id)) {
           input.use = true;
+          input.moveX = 0;
+          input.moveY = 0;
           input.aimAngle = Math.atan2(ctx.bomb.y - bot.y, ctx.bomb.x - bot.x);
           return input;
         }
+        // When no enemies remain, rush straight onto the bomb whenever in line of sight!
+        if (!otherDefusing && !closerCtBot && distToBomb < 260 && MapData.hasLineOfSight(bot.x, bot.y, ctx.bomb.x, ctx.bomb.y)) {
+          const ang = Math.atan2(ctx.bomb.y - bot.y, ctx.bomb.x - bot.x);
+          input.moveX = Math.cos(ang);
+          input.moveY = Math.sin(ang);
+          input.aimAngle = lerpAngle(bot.angle, ang, cfg.turnSpeed * dt);
+          return input;
+        }
         goalPos = { x: ctx.bomb.x, y: ctx.bomb.y };
-        if (closerCt && distToBomb < 150) shouldHold = true;
+        if (otherDefusing && distToBomb < 155) {
+          shouldHold = true;
+        } else if (closerCtBot && distToBomb < (enemyAliveCount === 0 ? 110 : 155)) {
+          shouldHold = true;
+        } else if (enemyAliveCount === 0) {
+          shouldHold = false;
+          if (ai.repathTimer > 0.6) ai.repathTimer = 0.6;
+        }
       } else {
         // T post-plant defense: patrol around site / rotate toward threat
         const postSpots = ctx.bomb.site === 'A' ? spots.postA : spots.postB;
@@ -467,6 +491,7 @@
         if (Math.hypot(spotWp.x - bot.x, spotWp.y - bot.y) < 42) shouldHold = true;
       }
     } else if (bot.team === 'T') {
+      ai.wasBombPlanted = false;
       // Dropped bomb pickup priority (all T bots rally to secure it)
       if (ctx.bomb.carrierId === null && !ctx.bomb.planted) {
         goalPos = { x: ctx.bomb.x, y: ctx.bomb.y };
@@ -490,6 +515,7 @@
         }
       }
     } else {
+      ai.wasBombPlanted = false;
       // CT Defender: hold angle briefly, then rotate on intel, low time, or outnumbered
       const wp = MapData.wpMap[ai.goalWp] || MapData.wpMap.ct_mid;
       const shouldHunt = recentIntel || enemyAliveCount <= 2 || allyAliveCount <= 2 || (ctx.roundTimer !== undefined && ctx.roundTimer < 55);

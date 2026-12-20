@@ -503,6 +503,9 @@
     const startId = nearestWaypoint(ax, ay);
     const goalId = (typeof bx === 'string') ? bx : nearestWaypoint(bx, by);
     if (startId === goalId) {
+      if (typeof bx === 'number' && typeof by === 'number') {
+        return [{ x: bx, y: by }];
+      }
       const g = wpMap[goalId];
       return [{ x: g.x, y: g.y }];
     }

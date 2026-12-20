@@ -1726,7 +1726,7 @@
             showBanner(`BOMB PLANTED — SITE ${bomb.site}`, '40 SECONDS TO DETONATION', 2.4, '#f87171');
             for (const pl of players) if (pl.isBot) pl.ai.path = []; // Immediate retake/post-plant repath
           }
-        } else if (p.team === 'CT' && bomb.planted && !bomb.exploded && Math.hypot(p.x - bomb.x, p.y - bomb.y) < 58) {
+        } else if (!defusingThisFrame && p.team === 'CT' && bomb.planted && !bomb.exploded && Math.hypot(p.x - bomb.x, p.y - bomb.y) < 58) {
           lockedByBomb = true;
           defusingThisFrame = p;
           bomb.defuserId = p.id;
@@ -3575,7 +3575,7 @@
 
     const modeHist = profile.history.filter(h => (h.mode || 'comp') === selectedRankMode);
     const histRows = modeHist.length === 0
-      ? `<div class="hist-empty">No ${mLabel} matches yet. Play ${mLabel} to earn MVPs and climb from Bronze 1 to Master!</div>`
+      ? `<div class="hist-empty">No ${mLabel} matches yet. Play ${mLabel} to earn MVPs and climb from Bronze 1 to Hacker!</div>`
       : `<table class="sb-table">
           <thead><tr><th>RESULT</th><th>MAP</th><th>SCORE</th><th>K/A/D</th><th>ADR</th><th>HS%</th><th>ELO</th></tr></thead>
           <tbody>${modeHist.slice(0, 6).map(h => `<tr>
