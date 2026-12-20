@@ -1990,3 +1990,52 @@ body.force-landscape #radarCanvas {
   width: 112px;
   height: 98px;
 }
+
+/* =========================================================
+   ULTRA-CLEAN MOBILE LANDSCAPE MODE
+   Only shows: FULL MAP + MOVE joystick + FIRE button!
+   (Moving automatically aims your character!)
+   ========================================================= */
+body.force-landscape #radarPanel,
+body.force-landscape #bottomLeft,
+body.force-landscape #bottomRight,
+body.force-landscape #topBar,
+body.force-landscape #killfeed,
+body.force-landscape #buyPrompt,
+body.force-landscape #mobMiniStats,
+body.force-landscape #miniControls,
+body.force-landscape #joyAim,
+body.force-landscape .mob-actions,
+body.force-landscape #btnBuyMob,
+body.force-landscape #btnScoresMob,
+body.force-landscape #btnHudMob {
+  display: none !important;
+}
+
+body.force-landscape #btnOrientMob {
+  opacity: 0.45;
+  padding: 5px 9px;
+}
+
+@media (orientation: landscape) and (max-width: 960px) {
+  body.touch-mode.mob-clean #radarPanel,
+  body.touch-mode.mob-clean #bottomLeft,
+  body.touch-mode.mob-clean #bottomRight,
+  body.touch-mode.mob-clean #topBar,
+  body.touch-mode.mob-clean #killfeed,
+  body.touch-mode.mob-clean #buyPrompt,
+  body.touch-mode.mob-clean #mobMiniStats,
+  body.touch-mode.mob-clean #miniControls,
+  body.touch-mode.mob-clean #joyAim,
+  body.touch-mode.mob-clean .mob-actions,
+  body.touch-mode.mob-clean #btnBuyMob,
+  body.touch-mode.mob-clean #btnScoresMob,
+  body.touch-mode.mob-clean #btnHudMob {
+    display: none !important;
+  }
+
+  body.touch-mode.mob-clean #btnOrientMob {
+    opacity: 0.45;
+    padding: 5px 9px;
+  }
+}

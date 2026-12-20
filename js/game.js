@@ -329,7 +329,8 @@
         list.push({ min: cur, max: cur, code: `${g.code}${d}`, name: `${g.name} ${d}`, color: g.color });
       }
     }
-    list.push({ min: 500, max: 999999, code: 'M', name: 'MASTER', color: '#facc15' });
+    list.push({ min: 500, max: 1499, code: 'M', name: 'MASTER', color: '#facc15' });
+    list.push({ min: 1500, max: 999999, code: 'PRO', name: 'PRO', color: '#22d3ee' });
     for (let i = 0; i < list.length; i++) {
       list[i].max = i < list.length - 1 ? list[i + 1].min - 1 : 999999;
     }
@@ -1440,8 +1441,16 @@
     const mLen = Math.hypot(input.moveX, input.moveY);
     if (mLen > 0) { input.moveX /= mLen; input.moveY /= mLen; }
 
-    // World mouse angle (overridden cleanly by right virtual stick on mobile!)
-    if (touchState.aimActive || (document.body.classList.contains('touch-mode') && touchState.hasAimed)) {
+    // In mobile Landscape mode, moving with the left joystick also steers your aim smoothly!
+    const isUltraCleanLandscape = document.body.classList.contains('force-landscape') ||
+      (document.body.classList.contains('touch-mode') && document.body.classList.contains('mob-clean') && window.innerWidth > window.innerHeight && window.innerWidth <= 960);
+    if (touchState.aimActive || (document.body.classList.contains('touch-mode') && touchState.hasAimed && !isUltraCleanLandscape)) {
+      input.aimAngle = touchState.aimAngle;
+    } else if (touchState.moveActive && Math.hypot(touchState.moveX, touchState.moveY) > 0.14) {
+      touchState.hasAimed = true;
+      touchState.aimAngle = Math.atan2(touchState.moveY, touchState.moveX);
+      input.aimAngle = touchState.aimAngle;
+    } else if (document.body.classList.contains('touch-mode') && touchState.hasAimed) {
       input.aimAngle = touchState.aimAngle;
     } else {
       const worldMx = cam.x + (mouse.x - viewW / 2) / cam.zoom;
@@ -3417,19 +3426,32 @@
       </div>
     `).join('');
 
-    const masterTier = RANK_TIERS[RANK_TIERS.length - 1];
+    const masterTier = RANK_TIERS[RANK_TIERS.length - 2];
+    const proTier = RANK_TIERS[RANK_TIERS.length - 1];
     const masterReached = mvps >= masterTier.min;
     const masterCurrent = tier.name === masterTier.name;
+    const proReached = mvps >= proTier.min;
+    const proCurrent = tier.name === proTier.name;
     const masterHtml = `
       <div style="margin:8px 0 4px;padding:10px 12px;border:1.5px solid ${masterTier.color}${masterCurrent ? '' : '88'};border-radius:8px;background:${masterCurrent ? 'linear-gradient(120deg, rgba(250,204,21,0.28), rgba(244,63,94,0.18))' : 'linear-gradient(120deg, rgba(250,204,21,0.12), rgba(15,23,42,0.6))'};display:flex;align-items:center;justify-content:space-between;">
         <div style="display:flex;align-items:center;gap:10px;">
           <span style="width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#0f172a;background:${masterTier.color};">M</span>
           <div>
             <div style="font-size:13px;font-weight:900;letter-spacing:0.1em;color:${masterTier.color};">👑 MASTER</div>
-            <div style="font-size:10px;color:${masterReached ? '#fde68a' : '#94a3b8'};">${masterReached ? 'APEX RANK UNLOCKED' : 'APEX RANK — SINGLE TIER'}</div>
+            <div style="font-size:10px;color:${masterReached ? '#fde68a' : '#94a3b8'};">${masterReached ? 'MASTER UNLOCKED' : 'LEGENDARY RANK — SINGLE TIER'}</div>
           </div>
         </div>
         <div style="font-family:Consolas,monospace;font-size:13px;font-weight:900;color:${masterReached ? '#fff' : masterTier.color};">★ ${masterTier.min} MVPs</div>
+      </div>
+      <div style="margin:6px 0 4px;padding:11px 12px;border:1.5px solid ${proTier.color}${proCurrent ? '' : '99'};border-radius:8px;background:${proCurrent ? 'linear-gradient(120deg, rgba(34,211,238,0.34), rgba(168,85,247,0.25))' : 'linear-gradient(120deg, rgba(34,211,238,0.14), rgba(15,23,42,0.72))'};display:flex;align-items:center;justify-content:space-between;box-shadow:0 0 18px rgba(34,211,238,0.18);">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="width:32px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;color:#0f172a;background:${proTier.color};">PRO</span>
+          <div>
+            <div style="font-size:14px;font-weight:900;letter-spacing:0.12em;color:${proTier.color};">⚡ PRO</div>
+            <div style="font-size:10px;color:${proReached ? '#a5f3fc' : '#94a3b8'};">${proReached ? 'ULTIMATE PRO UNLOCKED' : 'ULTIMATE RANK — SINGLE TIER'}</div>
+          </div>
+        </div>
+        <div style="font-family:Consolas,monospace;font-size:13px;font-weight:900;color:${proReached ? '#fff' : proTier.color};">★ ${proTier.min.toLocaleString()} MVPs</div>
       </div>
     `;
 
@@ -3500,7 +3522,7 @@
       </div>
       <div class="ranks-sub">${mLabel.toUpperCase()} TOP 100 — 10 / 100 ACTIVE (MOST MVPs = #1)</div>
       ${top100Html}
-      <div class="ranks-sub">41 MVP RANKS — BRONZE 1 TO MASTER</div>
+      <div class="ranks-sub">42 MVP RANKS — BRONZE 1 TO PRO</div>
       ${ladderHtml}
       ${masterHtml}
       <div class="ranks-sub">${mLabel.toUpperCase()} RECENT MATCHES</div>
