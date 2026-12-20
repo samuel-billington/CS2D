@@ -1004,6 +1004,7 @@
     if (victim.id === myPlayerId) {
       damageFlash = Math.min(1, damageFlash + 0.55);
       cam.shake = Math.min(10, cam.shake + 4);
+      padRumble(0.55, 0.85, 140);
     }
     if (attacker && attacker.id === myPlayerId) {
       hitmarkerTimer = 0.16;
@@ -1140,7 +1141,10 @@
       effects.push({ x: ex, y: ey, r: 6, maxR: 38, color: 'rgba(56,189,248,0.9)', width: 3.5, life: 0.26, maxLife: 0.26 });
       if (hitTarget) {
         applyDamage(hitTarget, def.damage, p, 'ZEUS x27', false, false, def.killReward);
-        if (p.id === myPlayerId) cam.shake = Math.min(9, cam.shake + 5);
+        if (p.id === myPlayerId) {
+          cam.shake = Math.min(9, cam.shake + 5);
+          padRumble(0.7, 0.9, 180);
+        }
       }
       return;
     }
@@ -1185,6 +1189,7 @@
 
     if (p.id === myPlayerId) {
       cam.shake = Math.min(9, cam.shake + (def.sniper ? 6.5 : (def.pellets ? 3.8 : 1.7)));
+      padRumble(def.sniper ? 0.65 : (def.pellets ? 0.5 : 0.18), def.sniper ? 0.85 : (def.pellets ? 0.6 : 0.22), def.sniper ? 140 : 65);
     }
 
     const att = distAttenuation(p.x, p.y);
@@ -1439,13 +1444,22 @@
       input.moveX += touchState.moveX;
       input.moveY += touchState.moveY;
     }
+    if (gamepadState.connected && (gamepadState.moveX !== 0 || gamepadState.moveY !== 0)) {
+      input.moveX += gamepadState.moveX;
+      input.moveY += gamepadState.moveY;
+    }
+    if (gamepadState.walk) input.walk = true;
     const mLen = Math.hypot(input.moveX, input.moveY);
-    if (mLen > 0) { input.moveX /= mLen; input.moveY /= mLen; }
+    if (mLen > 1) { input.moveX /= mLen; input.moveY /= mLen; }
+    else if (mLen > 0 && !gamepadState.connected) { input.moveX /= mLen; input.moveY /= mLen; }
 
     // In mobile Landscape mode, moving with the left joystick also steers your aim smoothly!
     const isUltraCleanLandscape = document.body.classList.contains('force-landscape') ||
       (document.body.classList.contains('touch-mode') && document.body.classList.contains('mob-clean') && window.innerWidth > window.innerHeight && window.innerWidth <= 960);
-    if (touchState.aimActive || (document.body.classList.contains('touch-mode') && touchState.hasAimed && !isUltraCleanLandscape)) {
+    const padAimPreferred = gamepadState.connected && gamepadState.hasAimed && gamepadState.lastStickAimMs >= gamepadState.lastMouseMoveMs;
+    if (padAimPreferred) {
+      input.aimAngle = gamepadState.aimAngle;
+    } else if (touchState.aimActive || (document.body.classList.contains('touch-mode') && touchState.hasAimed && !isUltraCleanLandscape)) {
       input.aimAngle = touchState.aimAngle;
     } else if (touchState.moveActive && Math.hypot(touchState.moveX, touchState.moveY) > 0.14) {
       touchState.hasAimed = true;
@@ -1459,21 +1473,21 @@
       input.aimAngle = Math.atan2(worldMy - p.y, worldMx - p.x);
     }
 
-    if (touchState.useHold) input.use = true;
-    if (touchState.reloadTap) {
+    if (touchState.useHold || gamepadState.useHold) input.use = true;
+    if (touchState.reloadTap || gamepadState.reloadJust) {
       input.reload = true;
       touchState.reloadTap = false;
     }
 
-    const trigDown = mouse.down || touchState.fireHold || touchState.aimFire;
-    const trigJust = mouse.justPressed || touchState.fireJust;
-    const scopeJust = mouse.rightJustPressed || touchState.scopeTap;
+    const trigDown = mouse.down || touchState.fireHold || touchState.aimFire || gamepadState.fireHold;
+    const trigJust = mouse.justPressed || touchState.fireJust || gamepadState.fireJust;
+    const scopeJust = mouse.rightJustPressed || touchState.scopeTap || gamepadState.scopeJust;
 
     if (p.activeSlot === 4) {
       if (trigJust) {
         input.throwNade = p.selectedNade;
         input.throwLob = false;
-      } else if (mouse.rightJustPressed) {
+      } else if (mouse.rightJustPressed || gamepadState.scopeJust) {
         input.throwNade = p.selectedNade;
         input.throwLob = true;
       }
@@ -1481,7 +1495,7 @@
       const wObj = p.getActiveWeapon();
       if (wObj) {
         input.fire = wObj.def.auto ? trigDown : trigJust;
-        // Right-click / mobile ZOOM toggle for AWP / SSG 08 (2 zoom levels) and AUG / SG 553 (1 zoom level)
+        // Right-click / mobile ZOOM / Gamepad L2 toggle for AWP / SSG 08 (2 zoom levels) and AUG / SG 553 (1 zoom level)
         if (scopeJust && (wObj.def.sniper || wObj.def.scoped) && !p.reloading) {
           const maxLv = wObj.def.sniper ? 2 : 1;
           p.scopeLevel = (p.scopeLevel + 1) % (maxLv + 1);
@@ -1492,6 +1506,9 @@
 
     touchState.fireJust = false;
     touchState.scopeTap = false;
+    gamepadState.fireJust = false;
+    gamepadState.scopeJust = false;
+    gamepadState.reloadJust = false;
     mouse.justPressed = false;
     mouse.rightJustPressed = false;
     return input;
@@ -1500,6 +1517,7 @@
   // Update simulation step
   function update(dt) {
     time += dt;
+    pollGamepad();
     damageFlash = Math.max(0, damageFlash - dt * 2.2);
     hitmarkerTimer = Math.max(0, hitmarkerTimer - dt);
     cam.shake = Math.max(0, cam.shake - dt * 24);
@@ -3794,6 +3812,251 @@
     useHold: false, reloadTap: false, scopeTap: false,
   };
 
+  // Gamepad API Support (Stadia Controller, PS4 DualShock 4, PS5 DualSense, Xbox & generic USB/Bluetooth!)
+  const padBadgeEl = document.getElementById('padBadge');
+  const gamepadState = {
+    connected: false,
+    index: null,
+    name: '',
+    shortName: 'CONTROLLER',
+    moveX: 0, moveY: 0,
+    aimAngle: 0, hasAimed: false,
+    fireHold: false, fireJust: false,
+    scopeJust: false,
+    useHold: false, reloadJust: false, walk: false,
+    prevButtons: [],
+    holdingScores: false,
+    lastMouseMoveMs: 0,
+    lastStickAimMs: 0,
+  };
+
+  function detectGamepadLabel(gp) {
+    const id = String((gp && gp.id) || '').toLowerCase();
+    if (id.includes('stadia') || (id.includes('18d1') && id.includes('9400'))) {
+      return { name: 'Google Stadia Controller', short: 'STADIA' };
+    }
+    if (id.includes('dualshock 4') || id.includes('wireless controller') || (id.includes('054c') && (id.includes('09cc') || id.includes('05c4')))) {
+      return { name: 'PS4 DualShock 4', short: 'PS4' };
+    }
+    if (id.includes('dualsense') || (id.includes('054c') && id.includes('0ce6'))) {
+      return { name: 'PS5 DualSense', short: 'PS5' };
+    }
+    if (id.includes('xbox') || id.includes('045e') || id.includes('xinput')) {
+      return { name: 'Xbox Controller', short: 'XBOX' };
+    }
+    if (id.includes('nintendo') || id.includes('057e') || id.includes('pro controller')) {
+      return { name: 'Nintendo Controller', short: 'SWITCH' };
+    }
+    const clean = (gp && gp.id ? gp.id.split('(')[0].trim().slice(0, 22) : '') || 'Controller';
+    return { name: clean, short: 'PAD' };
+  }
+
+  function padRumble(weak, strong, ms) {
+    if (!gamepadState.connected || gamepadState.index === null || !navigator.getGamepads) return;
+    try {
+      const gp = navigator.getGamepads()[gamepadState.index];
+      const act = gp && gp.vibrationActuator;
+      if (act && typeof act.playEffect === 'function') {
+        act.playEffect('dual-rumble', {
+          duration: ms || 80,
+          weakMagnitude: Math.min(1, Math.max(0, weak || 0)),
+          strongMagnitude: Math.min(1, Math.max(0, strong || 0)),
+        }).catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  function setGamepadConnected(gp) {
+    const label = detectGamepadLabel(gp);
+    const wasConnected = gamepadState.connected && gamepadState.index === gp.index;
+    gamepadState.connected = true;
+    gamepadState.index = gp.index;
+    gamepadState.name = label.name;
+    gamepadState.shortName = label.short;
+    if (padBadgeEl) {
+      padBadgeEl.textContent = `🎮 ${label.short}`;
+      padBadgeEl.classList.remove('hidden');
+    }
+    if (!wasConnected) {
+      padTouchOverride = false;
+      showUnlockToast(`🎮 ${label.name.toUpperCase()} CONNECTED`);
+    }
+    if (!padTouchOverride) document.body.classList.add('gamepad-active');
+  }
+
+  function clearGamepadConnected() {
+    if (!gamepadState.connected) return;
+    const prevName = gamepadState.name || 'Controller';
+    gamepadState.connected = false;
+    gamepadState.index = null;
+    gamepadState.moveX = 0;
+    gamepadState.moveY = 0;
+    gamepadState.fireHold = false;
+    gamepadState.fireJust = false;
+    gamepadState.scopeJust = false;
+    gamepadState.useHold = false;
+    gamepadState.reloadJust = false;
+    gamepadState.walk = false;
+    gamepadState.prevButtons = [];
+    if (gamepadState.holdingScores) {
+      gamepadState.holdingScores = false;
+      scoreboardOpen = false;
+      scoreboardEl.classList.add('hidden');
+    }
+    if (padBadgeEl) padBadgeEl.classList.add('hidden');
+    document.body.classList.remove('gamepad-active');
+    showUnlockToast(`🎮 ${prevName.toUpperCase()} DISCONNECTED`);
+  }
+
+  window.addEventListener('gamepadconnected', (e) => {
+    Audio.unlock();
+    setGamepadConnected(e.gamepad);
+  });
+  window.addEventListener('gamepaddisconnected', (e) => {
+    if (gamepadState.index === e.gamepad.index) clearGamepadConnected();
+  });
+
+  function padAxisWithDeadzone(val, dz = 0.16) {
+    if (!Number.isFinite(val)) return 0;
+    const abs = Math.abs(val);
+    if (abs < dz) return 0;
+    return Math.sign(val) * ((abs - dz) / (1 - dz));
+  }
+
+  function pollGamepad() {
+    if (!navigator.getGamepads) return;
+    let list;
+    try { list = navigator.getGamepads(); } catch (_) { return; }
+    if (!list) return;
+
+    let gp = null;
+    if (gamepadState.index !== null && list[gamepadState.index] && list[gamepadState.index].connected) {
+      gp = list[gamepadState.index];
+    } else {
+      for (let i = 0; i < list.length; i++) {
+        if (list[i] && list[i].connected) { gp = list[i]; break; }
+      }
+    }
+
+    if (!gp) {
+      if (gamepadState.connected) clearGamepadConnected();
+      return;
+    }
+    if (!gamepadState.connected || gamepadState.index !== gp.index) {
+      setGamepadConnected(gp);
+    }
+
+    const btnVal = (idx) => {
+      const b = gp.buttons && gp.buttons[idx];
+      if (!b) return 0;
+      return typeof b === 'number' ? b : (b.value || (b.pressed ? 1 : 0));
+    };
+    const isDown = (idx, thresh = 0.32) => btnVal(idx) > thresh;
+    const justPressed = (idx, thresh = 0.32) => isDown(idx, thresh) && !gamepadState.prevButtons[idx];
+
+    // Left stick movement (standard + Stadia + DualShock 4)
+    const lx = padAxisWithDeadzone(gp.axes[0] || 0, 0.16);
+    const ly = padAxisWithDeadzone(gp.axes[1] || 0, 0.16);
+    gamepadState.moveX = lx;
+    gamepadState.moveY = ly;
+
+    // Right stick aiming (with non-standard DualShock 4 fallback for older Linux/Firefox profiles)
+    let rawRx = gp.axes[2] || 0;
+    let rawRy = gp.axes[3] || 0;
+    if (gp.mapping !== 'standard' && gp.axes.length >= 6 && Math.abs(rawRy) > 0.9 && Math.abs(gp.axes[5] || 0) < 0.85) {
+      rawRy = gp.axes[5] || 0;
+    }
+    const rx = padAxisWithDeadzone(rawRx, 0.18);
+    const ry = padAxisWithDeadzone(rawRy, 0.18);
+    if (Math.hypot(rx, ry) > 0.12) {
+      gamepadState.aimAngle = Math.atan2(ry, rx);
+      gamepadState.hasAimed = true;
+      gamepadState.lastStickAimMs = performance.now();
+    } else if (Math.hypot(lx, ly) > 0.25 && !gamepadState.hasAimed) {
+      gamepadState.aimAngle = Math.atan2(ly, lx);
+    }
+
+    const anyBtnJust = gp.buttons && gp.buttons.some((b, i) => (b && (b.pressed || b.value > 0.32)) && !gamepadState.prevButtons[i]);
+    if (anyBtnJust) Audio.unlock();
+
+    // Global modal / menu actions
+    const rankingsOpen = rankingsOverlayEl && !rankingsOverlayEl.classList.contains('hidden');
+    if (justPressed(1)) { // Circle / B -> close overlay, else switch to knife
+      if (buyMenuOpen) closeBuyMenu();
+      else if (skinsMenuOpen) closeSkinsMenu();
+      else if (rankingsOpen) rankingsOverlayEl.classList.add('hidden');
+      else if (mode === 'playing') {
+        const me = getMyPlayer();
+        if (me && me.alive) me.equipSlot(3);
+      }
+    } else if (mode === 'menu' && justPressed(0) && !skinsMenuOpen && !rankingsOpen) { // Cross / A -> PLAY
+      startMatch();
+    } else if (mode === 'match_over' && justPressed(0)) { // Cross / A -> REMATCH
+      startMatch();
+    } else if (mode === 'playing') {
+      if (justPressed(9)) { // Options / Menu -> Main Menu
+        returnToMenu();
+      } else if (justPressed(3)) { // Triangle / Y -> Toggle Buy Menu
+        if (buyMenuOpen) closeBuyMenu();
+        else {
+          const me = getMyPlayer();
+          if (canPlayerBuy(me)) openBuyMenu();
+        }
+      }
+
+      // Share / Select -> Hold Scoreboard
+      const scoresDown = isDown(8);
+      if (scoresDown && !gamepadState.holdingScores) {
+        gamepadState.holdingScores = true;
+        scoreboardOpen = true;
+        renderScoreboard();
+        scoreboardEl.classList.remove('hidden');
+      } else if (!scoresDown && gamepadState.holdingScores) {
+        gamepadState.holdingScores = false;
+        scoreboardOpen = false;
+        scoreboardEl.classList.add('hidden');
+      }
+
+      const me = getMyPlayer();
+      if (me && me.alive && !buyMenuOpen && !skinsMenuOpen && !scoreboardOpen) {
+        if (justPressed(5)) cycleWeaponDir(1);   // R1 -> Next weapon
+        if (justPressed(4)) cycleWeaponDir(-1);  // L1 -> Prev weapon
+        if (justPressed(2)) gamepadState.reloadJust = true; // Square / X -> Reload
+        if (justPressed(12)) me.equipSlot(1);    // D-Pad Up -> Primary
+        if (justPressed(13)) me.equipSlot(2);    // D-Pad Right -> Pistol
+        if (justPressed(14)) me.equipSlot(3);    // D-Pad Down -> Knife
+        if (justPressed(15)) {                   // D-Pad Left -> Zeus (6) / Grenades (4)
+          if (me.zeus && me.activeSlot !== 6) me.equipSlot(6);
+          else if (Object.values(me.nades).some(v => v > 0)) me.equipSlot(4);
+          else if (me.zeus) me.equipSlot(6);
+        }
+        if (justPressed(11)) {                   // R3 -> Quick Scope / Zeus swap
+          const wObj = me.getActiveWeapon();
+          if (wObj && (wObj.def.sniper || wObj.def.scoped)) gamepadState.scopeJust = true;
+          else if (me.zeus) me.equipSlot(me.activeSlot === 6 ? (me.primary ? 1 : 2) : 6);
+        }
+      } else if (me && !me.alive && justPressed(0)) {
+        cycleSpectator();
+      }
+    }
+
+    // Combat holds & trigger edges
+    const r2Down = isDown(7, 0.30);
+    const l2Down = isDown(6, 0.30);
+    if (r2Down && !gamepadState.prevButtons[7]) gamepadState.fireJust = true;
+    if (l2Down && !gamepadState.prevButtons[6]) gamepadState.scopeJust = true;
+    gamepadState.fireHold = r2Down;
+    gamepadState.useHold = isDown(0); // Cross / A -> Plant / Defuse C4 (E)
+    gamepadState.walk = isDown(10);   // L3 -> Walk (Shift)
+
+    // Save button snapshot for next frame edge detection
+    const nextPrev = [];
+    for (let i = 0; i < (gp.buttons ? gp.buttons.length : 0); i++) {
+      nextPrev[i] = isDown(i, i === 6 || i === 7 ? 0.30 : 0.32);
+    }
+    gamepadState.prevButtons = nextPrev;
+  }
+
   function cycleWeaponDir(dir) {
     const me = getMyPlayer();
     if (!me || !me.alive) return;
@@ -3813,10 +4076,17 @@
   // Auto-detect touch device & enable mobile controls (also toggleable via 📱 button)
   const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   if (isTouchDevice) document.body.classList.add('touch-mode');
+  let padTouchOverride = false;
   const hudTouchBtn = document.getElementById('hudTouchBtn');
   if (hudTouchBtn) {
     hudTouchBtn.addEventListener('click', () => {
-      document.body.classList.toggle('touch-mode');
+      padTouchOverride = !padTouchOverride;
+      if (padTouchOverride) {
+        document.body.classList.remove('gamepad-active');
+        document.body.classList.add('touch-mode');
+      } else {
+        document.body.classList.toggle('touch-mode');
+      }
     });
   }
 
@@ -4004,6 +4274,7 @@
     const r = canvas.getBoundingClientRect();
     mouse.x = e.clientX - r.left;
     mouse.y = e.clientY - r.top;
+    gamepadState.lastMouseMoveMs = performance.now();
   });
 
   canvas.addEventListener('mousedown', (e) => {
