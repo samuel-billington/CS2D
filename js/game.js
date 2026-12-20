@@ -88,9 +88,9 @@
   let difficulty = 'normal';
   let rushTower = null;
 
-  // Live Express Train Hazard on DE_TRAIN (blasts across y=645..735 every 30s!)
-  const TRAIN_INTERVAL = 30.0;
-  const TRAIN_WARN_TIME = 3.5;
+  // Live Express Train Hazard on DE_TRAIN (blasts across y=645..735 every 10s!)
+  const TRAIN_INTERVAL = 10.0;
+  const TRAIN_WARN_TIME = 3.0;
   const TRAIN_Y = 690;
   const TRAIN_H = 82;
   const TRAIN_LEN = 760;
