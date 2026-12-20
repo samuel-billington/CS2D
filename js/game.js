@@ -2540,27 +2540,84 @@
       ctx.fillRect(10, -5, 10, 10);
     }
 
-    // Shoulders / Tactical vest
-    ctx.fillStyle = isCT ? '#1e3a5f' : '#5c3f1c';
+    // Upgraded Tactical Character Graphics (shoulders, vest, backpack/C4, headset, helmet & visor!)
+    const bob = Math.hypot(p.vx || 0, p.vy || 0) > 25 ? Math.sin(time * 14 + p.id) * 1.15 : 0;
+    ctx.save();
+    ctx.translate(bob * 0.4, 0);
+
+    // Rear tactical backpack (or glowing C4 bomb pack if carrying bomb!)
+    ctx.fillStyle = p.hasBomb ? '#92400e' : (isCT ? '#0f1f33' : '#3a2713');
+    ctx.strokeStyle = '#0a0d12';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(-1, 0, 11, 14, 0, 0, Math.PI * 2);
+    ctx.roundRect(-14.5, -8.5, 8.5, 17, 3);
     ctx.fill();
-    ctx.strokeStyle = '#11151b';
+    ctx.stroke();
+    if (p.hasBomb) {
+      ctx.fillStyle = Math.sin(time * 8) > 0 ? '#ef4444' : '#facc15';
+      ctx.beginPath(); ctx.arc(-11, 0, 2.3, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Armored shoulder pads (pauldrons)
+    const padCol = isCT ? '#1e3a5f' : '#6b4720';
+    const padTrim = isCT ? '#38bdf8' : '#f59e0b';
+    ctx.fillStyle = padCol;
+    ctx.strokeStyle = '#0c1016';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.ellipse(-1, -11.5, 8.5, 5.2, -0.18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(-1, 11.5, 8.5, 5.2, 0.18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Team accent shoulder stripes
+    ctx.strokeStyle = padTrim;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(-4, -13); ctx.lineTo(3, -12.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-4, 13); ctx.lineTo(3, 12.5); ctx.stroke();
+
+    // Detailed shaded torso & Kevlar plate vest
+    const vestGrad = ctx.createRadialGradient(-2, -3, 2, -1, 0, 14);
+    vestGrad.addColorStop(0, isCT ? '#2d5785' : '#855828');
+    vestGrad.addColorStop(1, isCT ? '#13263d' : '#422c13');
+    ctx.fillStyle = vestGrad;
+    ctx.beginPath();
+    ctx.ellipse(-1, 0, 10.8, 12.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#0b0e14';
     ctx.lineWidth = 1.8;
     ctx.stroke();
 
-    // Helmet / Head
-    ctx.fillStyle = isCT ? '#4d9cf2' : '#e5a445';
+    // Headset ear cups (subtle tactical silhouette)
+    ctx.fillStyle = '#181e27';
+    ctx.fillRect(0.5, -10.8, 4.5, 3.2);
+    ctx.fillRect(0.5, 7.6, 4.5, 3.2);
+
+    // Shaded Helmet / Head with crisp specular rim highlight
+    const helmGrad = ctx.createRadialGradient(0.5, -3.2, 1.2, 2, 0, 9.5);
+    helmGrad.addColorStop(0, isCT ? '#7dd3fc' : '#fcd34d');
+    helmGrad.addColorStop(0.45, isCT ? '#3b82f6' : '#d97706');
+    helmGrad.addColorStop(1, isCT ? '#1d4ed8' : '#92400e');
+    ctx.fillStyle = helmGrad;
     ctx.beginPath();
-    ctx.arc(2, 0, 8.5, 0, Math.PI * 2);
+    ctx.arc(2, 0, 8.8, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#0f1216';
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = '#090c10';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Visor / Facing indicator
-    ctx.fillStyle = isCT ? '#cbe6ff' : '#3a220c';
-    ctx.fillRect(7, -4.5, 4, 9);
+    // Subtle helmet ridge seam
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(2, 0, 6.2, -1.9, -0.5);
+    ctx.stroke();
+
+    // Tactical goggles / visor facing indicator
+    ctx.fillStyle = isCT ? '#0f172a' : '#27170a';
+    ctx.beginPath();
+    ctx.roundRect(6.2, -5.6, 4.6, 11.2, 2);
+    ctx.fill();
+    ctx.fillStyle = isCT ? '#bae6fd' : '#f59e0b';
+    ctx.fillRect(7.4, -4.4, 2.6, 3.6);
+    ctx.fillRect(7.4, 0.8, 2.6, 3.6);
+    ctx.restore();
 
     ctx.restore();
 
@@ -3415,6 +3472,7 @@
   function openMatchOver() {
     if (mode === 'match_over') return;
     mode = 'match_over';
+    document.body.classList.remove('in-match');
     canvas.classList.add('show-cursor');
     hudEl.classList.add('hidden');
     closeBuyMenu();
@@ -3793,6 +3851,23 @@
     }
   });
 
+  const btnOrientMob = document.getElementById('btnOrientMob');
+  if (btnOrientMob) {
+    btnOrientMob.addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape');
+        }
+      } catch (_) {}
+      setTimeout(() => { resize(); }, 180);
+    });
+  }
+
   // Update camera fit cleanly on mobile screen rotation
   window.addEventListener('orientationchange', () => setTimeout(() => {
     resize();
@@ -3923,6 +3998,7 @@
   function startMatch() {
     Audio.unlock();
     mode = 'playing';
+    document.body.classList.add('in-match');
     menuOverlay.classList.add('hidden');
     matchOverEl.classList.add('hidden');
     hudEl.classList.remove('hidden');
@@ -4106,6 +4182,7 @@
 
   function returnToMenu() {
     mode = 'menu';
+    document.body.classList.remove('in-match');
     closeBuyMenu();
     hudEl.classList.add('hidden');
     matchOverEl.classList.add('hidden');

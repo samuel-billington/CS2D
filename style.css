@@ -1482,11 +1482,16 @@ body.touch-mode #gameCanvas {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 22;
+  z-index: 60;
 }
 
-body.touch-mode #mobileControls {
+body.touch-mode.in-match #mobileControls {
   display: block;
+}
+
+.mob-pill.mob-orient {
+  border-color: rgba(56, 189, 248, 0.7);
+  color: #38bdf8;
 }
 
 .mob-top-left {
@@ -1800,5 +1805,55 @@ body.touch-mode #mobileControls {
 
   #modeSelector .seg-btn {
     flex: 1 1 30%;
+  }
+}
+
+/* Portrait phone layout: keep joysticks & buttons cleanly accessible above safe area, never under map! */
+@media (orientation: portrait) and (max-width: 720px) {
+  #radarCanvas {
+    width: 96px;
+    height: 84px;
+  }
+
+  .mob-top-left {
+    top: 120px;
+    left: 8px;
+  }
+
+  .mob-left-pad {
+    left: 14px;
+    bottom: max(116px, calc(env(safe-area-inset-bottom) + 106px));
+  }
+
+  .mob-right-pad {
+    right: 14px;
+    bottom: max(116px, calc(env(safe-area-inset-bottom) + 106px));
+    gap: 8px;
+  }
+
+  .mob-joy {
+    width: 94px;
+    height: 94px;
+  }
+
+  .mob-joy-thumb {
+    width: 38px;
+    height: 38px;
+  }
+
+  .mob-fire {
+    width: 66px;
+    height: 66px;
+  }
+
+  .mob-actions {
+    gap: 5px;
+  }
+
+  .mob-act {
+    min-width: 38px;
+    height: 38px;
+    font-size: 11px;
+    padding: 0 7px;
   }
 }

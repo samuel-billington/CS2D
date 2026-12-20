@@ -200,35 +200,36 @@
         <button id="muteBtn" title="Toggle Sound">🔊</button>
         <button id="pauseBtn" title="Menu / Restart">☰</button>
       </div>
+    </div>
 
-      <!-- Mobile Dual-Stick Touch Controls (auto-shown on touch devices or via 📱 toggle) -->
-      <div id="mobileControls" aria-hidden="true">
-        <div class="mob-top-left">
-          <button id="btnBuyMob" class="mob-pill mob-buy">BUY</button>
-          <button id="btnScoresMob" class="mob-pill">TAB</button>
+    <!-- Mobile Dual-Stick Touch Controls (direct child of #app at high z-index so NEVER hidden behind map/HUD!) -->
+    <div id="mobileControls" aria-hidden="true">
+      <div class="mob-top-left">
+        <button id="btnBuyMob" class="mob-pill mob-buy">BUY</button>
+        <button id="btnScoresMob" class="mob-pill">TAB</button>
+        <button id="btnOrientMob" class="mob-pill mob-orient" title="Fullscreen Landscape">⛶</button>
+      </div>
+      <div class="mob-left-pad">
+        <div id="joyMove" class="mob-joy">
+          <div class="mob-joy-ring"></div>
+          <div id="joyMoveThumb" class="mob-joy-thumb"></div>
+          <span class="mob-joy-lbl">MOVE</span>
         </div>
-        <div class="mob-left-pad">
-          <div id="joyMove" class="mob-joy">
+      </div>
+      <div class="mob-right-pad">
+        <div class="mob-actions">
+          <button id="btnPrevWpn" class="mob-act mob-sm" aria-label="Previous weapon">◀</button>
+          <button id="btnNextWpn" class="mob-act mob-sm" aria-label="Next weapon">▶</button>
+          <button id="btnReloadMob" class="mob-act">R</button>
+          <button id="btnUseMob" class="mob-act mob-use">E</button>
+          <button id="btnScopeMob" class="mob-act mob-scope">ZOOM</button>
+        </div>
+        <div class="mob-aim-row">
+          <button id="btnFireMob" class="mob-fire">FIRE</button>
+          <div id="joyAim" class="mob-joy mob-joy-aim">
             <div class="mob-joy-ring"></div>
-            <div id="joyMoveThumb" class="mob-joy-thumb"></div>
-            <span class="mob-joy-lbl">MOVE</span>
-          </div>
-        </div>
-        <div class="mob-right-pad">
-          <div class="mob-actions">
-            <button id="btnPrevWpn" class="mob-act mob-sm" aria-label="Previous weapon">◀</button>
-            <button id="btnNextWpn" class="mob-act mob-sm" aria-label="Next weapon">▶</button>
-            <button id="btnReloadMob" class="mob-act">R</button>
-            <button id="btnUseMob" class="mob-act mob-use">E</button>
-            <button id="btnScopeMob" class="mob-act mob-scope">ZOOM</button>
-          </div>
-          <div class="mob-aim-row">
-            <button id="btnFireMob" class="mob-fire">FIRE</button>
-            <div id="joyAim" class="mob-joy mob-joy-aim">
-              <div class="mob-joy-ring"></div>
-              <div id="joyAimThumb" class="mob-joy-thumb"></div>
-              <span class="mob-joy-lbl">AIM</span>
-            </div>
+            <div id="joyAimThumb" class="mob-joy-thumb"></div>
+            <span class="mob-joy-lbl">AIM</span>
           </div>
         </div>
       </div>

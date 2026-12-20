@@ -944,9 +944,11 @@
   // Draw unmistakable top-down CS2 weapon silhouette & equipped skin RIGHT in the player's hands!
   function drawWeaponInHand(ctx, id, skin, shimmer = 0, isCT = true) {
     ctx.save();
-    // Scale up slightly when player has a custom skin so it's BOLD & super noticeable on the map!
+    // Push gun slightly forward & scale boldly so weapon + skin are super visible even zoomed out!
     const isCustom = skin && skin.id !== 'default';
-    if (isCustom) ctx.scale(1.28, 1.32);
+    ctx.translate(4.5, 0);
+    if (isCustom) ctx.scale(1.52, 1.56);
+    else ctx.scale(1.32, 1.32);
 
     const glove = isCustom ? (skin.accent || (skin.stops && skin.stops[0]) || (isCT ? '#3b4a5e' : '#5e4630')) : (isCT ? '#3b4a5e' : '#5e4630');
     const rar = RARITIES[skin.rarity] || RARITIES.milspec;
@@ -954,12 +956,12 @@
     // Bright vivid rarity halo under custom skins (animated rainbow glow on Mythic!)
     if (isCustom) {
       ctx.save();
-      const glowCol = skin.style === 'cosmic' ? `hsl(${(shimmer * 120) % 360}, 95%, 62%)` : rar.color;
+      const glowCol = skin.style === 'cosmic' ? `hsl(${(shimmer * 120) % 360}, 95%, 64%)` : rar.color;
       ctx.shadowColor = glowCol;
-      ctx.shadowBlur = skin.style === 'cosmic' ? 18 : 13;
-      ctx.fillStyle = skin.style === 'cosmic' ? `hsla(${(shimmer * 120) % 360}, 95%, 62%, 0.34)` : `${rar.color}42`;
+      ctx.shadowBlur = skin.style === 'cosmic' ? 22 : 17;
+      ctx.fillStyle = skin.style === 'cosmic' ? `hsla(${(shimmer * 120) % 360}, 95%, 62%, 0.48)` : `${rar.color}58`;
       ctx.beginPath();
-      ctx.ellipse(20, 0, 17, 7.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(21, 0, 19, 9.2, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
