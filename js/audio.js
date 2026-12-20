@@ -254,6 +254,16 @@
     noiseBurst(c, 2800, 3.0, 0.025, 0.07, 'bandpass');
   }
 
+  function playTrainHorn() {
+    const c = ensure();
+    if (!c) return;
+    // Deep dual-tone diesel locomotive horn + rumble
+    tone(c, 146, 142, 1.35, 0.24, 'sawtooth', 0);
+    tone(c, 185, 181, 1.35, 0.22, 'sawtooth', 0);
+    tone(c, 73, 68, 1.6, 0.22, 'triangle', 0);
+    noiseBurst(c, 220, 0.5, 1.4, 0.14, 'lowpass', 0);
+  }
+
   window.CSAudio = {
     unlock: ensure,
     setMuted(m) { muted = m; },
@@ -279,5 +289,6 @@
     playCaseTick,
     playCaseWin,
     playScopeClick,
+    playTrainHorn,
   };
 })();

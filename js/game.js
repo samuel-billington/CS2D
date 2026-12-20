@@ -88,6 +88,18 @@
   let difficulty = 'normal';
   let rushTower = null;
 
+  // Live Express Train Hazard on DE_TRAIN (blasts across y=645..735 every 30s!)
+  const TRAIN_INTERVAL = 30.0;
+  const TRAIN_WARN_TIME = 3.5;
+  const TRAIN_Y = 690;
+  const TRAIN_H = 82;
+  const TRAIN_LEN = 760;
+  const TRAIN_SPEED = 1150;
+  let trainState = { timer: TRAIN_INTERVAL, active: false, x: -100, warned: false };
+  function resetTrain() {
+    trainState = { timer: TRAIN_INTERVAL, active: false, x: -100, warned: false };
+  }
+
   function createRushTower() {
     let tx = MapData.W / 2;
     let ty = MapData.H / 2;
@@ -671,6 +683,7 @@
 
     // Give C4 in Competitive / 2v2 / Demo mode (no bomb in DM, Rush, 1v1, or Practice!)
     rushTower = (!isDemo && gameMode === 'rush') ? createRushTower() : null;
+    resetTrain();
     const isDm = !isDemo && gameMode === 'dm';
     const isRush = !isDemo && gameMode === 'rush';
     const isPractice = !isDemo && gameMode === 'practice';
@@ -1399,16 +1412,34 @@
     if (keys['KeyS'] || keys['ArrowDown']) input.moveY += 1;
     if (keys['KeyA'] || keys['ArrowLeft']) input.moveX -= 1;
     if (keys['KeyD'] || keys['ArrowRight']) input.moveX += 1;
+    if (touchState.moveActive) {
+      input.moveX += touchState.moveX;
+      input.moveY += touchState.moveY;
+    }
     const mLen = Math.hypot(input.moveX, input.moveY);
     if (mLen > 0) { input.moveX /= mLen; input.moveY /= mLen; }
 
-    // World mouse angle
-    const worldMx = cam.x + (mouse.x - viewW / 2) / cam.zoom;
-    const worldMy = cam.y + (mouse.y - viewH / 2) / cam.zoom;
-    input.aimAngle = Math.atan2(worldMy - p.y, worldMx - p.x);
+    // World mouse angle (overridden cleanly by right virtual stick on mobile!)
+    if (touchState.aimActive) {
+      input.aimAngle = touchState.aimAngle;
+    } else {
+      const worldMx = cam.x + (mouse.x - viewW / 2) / cam.zoom;
+      const worldMy = cam.y + (mouse.y - viewH / 2) / cam.zoom;
+      input.aimAngle = Math.atan2(worldMy - p.y, worldMx - p.x);
+    }
+
+    if (touchState.useHold) input.use = true;
+    if (touchState.reloadTap) {
+      input.reload = true;
+      touchState.reloadTap = false;
+    }
+
+    const trigDown = mouse.down || touchState.fireHold || touchState.aimFire;
+    const trigJust = mouse.justPressed || touchState.fireJust;
+    const scopeJust = mouse.rightJustPressed || touchState.scopeTap;
 
     if (p.activeSlot === 4) {
-      if (mouse.justPressed) {
+      if (trigJust) {
         input.throwNade = p.selectedNade;
         input.throwLob = false;
       } else if (mouse.rightJustPressed) {
@@ -1418,9 +1449,9 @@
     } else {
       const wObj = p.getActiveWeapon();
       if (wObj) {
-        input.fire = wObj.def.auto ? mouse.down : mouse.justPressed;
-        // Right-click scope toggle for AWP / SSG 08 (2 zoom levels) and AUG / SG 553 (1 zoom level)
-        if (mouse.rightJustPressed && (wObj.def.sniper || wObj.def.scoped) && !p.reloading) {
+        input.fire = wObj.def.auto ? trigDown : trigJust;
+        // Right-click / mobile ZOOM toggle for AWP / SSG 08 (2 zoom levels) and AUG / SG 553 (1 zoom level)
+        if (scopeJust && (wObj.def.sniper || wObj.def.scoped) && !p.reloading) {
           const maxLv = wObj.def.sniper ? 2 : 1;
           p.scopeLevel = (p.scopeLevel + 1) % (maxLv + 1);
           Audio.playScopeClick(p.scopeLevel);
@@ -1428,6 +1459,8 @@
       }
     }
 
+    touchState.fireJust = false;
+    touchState.scopeTap = false;
     mouse.justPressed = false;
     mouse.rightJustPressed = false;
     return input;
@@ -1783,6 +1816,41 @@
       else if (!ctAlive) endRound('T', 'ENEMY ELIMINATED');
     }
 
+    // Update Live Express Train Hazard on DE_TRAIN (every 30s, instant kill on rails!)
+    if (MapData.id === 'train' && phase === 'live') {
+      if (!trainState.active) {
+        trainState.timer -= dt;
+        if (trainState.timer <= TRAIN_WARN_TIME && !trainState.warned) {
+          trainState.warned = true;
+          Audio.playTrainHorn();
+          showBanner('⚠ EXPRESS TRAIN!', 'CLEAR THE TRACKS NOW — 3 SECONDS!', 2.8, '#ef4444');
+        }
+        if (trainState.timer <= 0) {
+          trainState.active = true;
+          trainState.x = 0;
+          trainState.warned = false;
+          trainState.timer = TRAIN_INTERVAL;
+          cam.shake = Math.max(cam.shake, 7);
+        }
+      } else {
+        trainState.x += TRAIN_SPEED * dt;
+        cam.shake = Math.max(cam.shake, 3.2);
+        const tailX = trainState.x - TRAIN_LEN;
+        const headX = trainState.x;
+        // Instant kill anyone on the rails!
+        for (const pl of players) {
+          if (!pl.alive) continue;
+          if (Math.abs(pl.y - TRAIN_Y) < (TRAIN_H / 2 + PLAYER_R - 4) && pl.x >= tailX && pl.x <= headX) {
+            applyDamage(pl, 9999, null, 'TRAIN', false, false, 0);
+            spawnParticles(pl.x, pl.y, 16, '#ef4444', 60, 260, 3, 7, 0.5);
+          }
+        }
+        if (tailX > MapData.W + 120) {
+          trainState.active = false;
+        }
+      }
+    }
+
     // Update grenades (enhanced bounce physics, spin & trails)
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const g = projectiles[i];
@@ -1986,6 +2054,11 @@
       drawBomb();
     }
 
+    // 4b. Express Train Hazard on DE_TRAIN (rails warning + booming locomotive & cars!)
+    if (MapData.id === 'train') {
+      drawExpressTrain();
+    }
+
     // 5. Grenade bounce trajectory preview when holding slot 4
     const meForPreview = mode === 'playing' ? getMyPlayer() : null;
     if (meForPreview && meForPreview.alive && meForPreview.activeSlot === 4 && !buyMenuOpen && meForPreview.nades[meForPreview.selectedNade] > 0) {
@@ -2044,6 +2117,87 @@
       ctx.stroke();
       ctx.restore();
     }
+
+  function drawExpressTrain() {
+    ctx.save();
+    const warning = !trainState.active && trainState.timer <= TRAIN_WARN_TIME;
+    const flash = Math.sin(time * 18) > 0;
+    // Steel track rails & crisp crossing ties across the whole map (y=645..735)
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(60, TRAIN_Y - 26); ctx.lineTo(MapData.W - 60, TRAIN_Y - 26);
+    ctx.moveTo(60, TRAIN_Y + 26); ctx.lineTo(MapData.W - 60, TRAIN_Y + 26);
+    ctx.stroke();
+
+    // Flashing red hazard strip & countdown right on the tracks before arrival
+    if (warning || trainState.active) {
+      ctx.fillStyle = flash ? 'rgba(239, 68, 68, 0.24)' : 'rgba(250, 204, 21, 0.16)';
+      ctx.fillRect(60, TRAIN_Y - 45, MapData.W - 120, 90);
+      // Crossing beacons along the track
+      for (let bx = 200; bx < MapData.W - 120; bx += 280) {
+        ctx.fillStyle = flash ? '#ef4444' : '#facc15';
+        ctx.beginPath(); ctx.arc(bx, TRAIN_Y - 50, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(bx, TRAIN_Y + 50, 7, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Track timer label
+    ctx.font = '800 13px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    const nextSec = Math.max(0, Math.ceil(trainState.timer));
+    const lbl = trainState.active
+      ? '🚄 EXPRESS TRAIN!'
+      : (warning ? `⚠ TRAIN IN ${nextSec}s — CLEAR TRACKS!` : `RAILWAY · TRAIN IN ${nextSec}s`);
+    ctx.fillStyle = 'rgba(0,0,0,0.65)';
+    ctx.fillText(lbl, MapData.W / 2 + 1, TRAIN_Y - 53);
+    ctx.fillStyle = (warning || trainState.active) ? (flash ? '#f87171' : '#facc15') : '#cbd5e1';
+    ctx.fillText(lbl, MapData.W / 2, TRAIN_Y - 54);
+
+    // Draw moving 4-car freight train (head locomotive + 3 armored cargo cars)
+    if (trainState.active) {
+      const headX = trainState.x;
+      // Glowing headlight cone forward
+      const cone = ctx.createLinearGradient(headX, TRAIN_Y, headX + 260, TRAIN_Y);
+      cone.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+      cone.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = cone;
+      ctx.beginPath();
+      ctx.moveTo(headX, TRAIN_Y - 30);
+      ctx.lineTo(headX + 260, TRAIN_Y - 68);
+      ctx.lineTo(headX + 260, TRAIN_Y + 68);
+      ctx.lineTo(headX, TRAIN_Y + 30);
+      ctx.closePath();
+      ctx.fill();
+
+      const cars = [
+        { off: 0, len: 185, fill: '#991b1b', top: '#b91c1c', stripe: '#facc15' },
+        { off: 198, len: 175, fill: '#334155', top: '#475569', stripe: '#94a3b8' },
+        { off: 386, len: 175, fill: '#1e3a5f', top: '#2563eb', stripe: '#60a5fa' },
+        { off: 574, len: 186, fill: '#3f3f46', top: '#52525b', stripe: '#fb923c' },
+      ];
+      for (const c of cars) {
+        const cx = headX - c.off - c.len;
+        const cy = TRAIN_Y - TRAIN_H / 2;
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.fillRect(cx + 4, cy + 8, c.len, TRAIN_H);
+        ctx.fillStyle = c.fill;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        ctx.fillRect(cx, cy, c.len, TRAIN_H);
+        ctx.strokeRect(cx, cy, c.len, TRAIN_H);
+        ctx.fillStyle = c.top;
+        ctx.fillRect(cx + 8, cy + 8, c.len - 16, TRAIN_H - 16);
+        ctx.fillStyle = c.stripe;
+        ctx.fillRect(cx + 12, TRAIN_Y - 5, c.len - 24, 10);
+      }
+      // Dual headlights on locomotive nose
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(headX - 4, TRAIN_Y - 22, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(headX - 4, TRAIN_Y + 22, 6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
 
   function drawRushTower() {
     if (!rushTower) return;
@@ -2630,6 +2784,19 @@
       rctx.beginPath();
       rctx.arc(s.x * sx, s.y * sy, s.radius * sx, 0, Math.PI * 2);
       rctx.fill();
+    }
+
+    // Live Express Train track & train on radar (DE_TRAIN)
+    if (MapData.id === 'train') {
+      const warning = !trainState.active && trainState.timer <= TRAIN_WARN_TIME;
+      rctx.save();
+      rctx.fillStyle = warning ? 'rgba(239,68,68,0.45)' : 'rgba(148,163,184,0.28)';
+      rctx.fillRect(60 * sx, (TRAIN_Y - 40) * sy, (MapData.W - 120) * sx, 80 * sy);
+      if (trainState.active) {
+        rctx.fillStyle = '#ef4444';
+        rctx.fillRect((trainState.x - TRAIN_LEN) * sx, (TRAIN_Y - 38) * sy, TRAIN_LEN * sx, 76 * sy);
+      }
+      rctx.restore();
     }
 
     // Bomb or Rush Central Tower on radar
@@ -3470,9 +3637,15 @@
     }
   });
 
-  // Mouse scroll wheel cycles through available weapons smoothly!
-  window.addEventListener('wheel', (e) => {
-    if (mode !== 'playing' || buyMenuOpen || skinsMenuOpen) return;
+  // Mobile / Touch Controls State (multi-touch dual-stick + action buttons)
+  const touchState = {
+    moveActive: false, moveX: 0, moveY: 0,
+    aimActive: false, aimAngle: 0, aimFire: false,
+    fireHold: false, fireJust: false,
+    useHold: false, reloadTap: false, scopeTap: false,
+  };
+
+  function cycleWeaponDir(dir) {
     const me = getMyPlayer();
     if (!me || !me.alive) return;
     const avail = [];
@@ -3484,9 +3657,137 @@
     if (me.zeus) avail.push(6);
     if (avail.length < 2) return;
     const idx = avail.indexOf(me.activeSlot);
-    const dir = e.deltaY > 0 ? 1 : -1;
     const next = avail[(idx + dir + avail.length) % avail.length];
     me.equipSlot(next);
+  }
+
+  // Auto-detect touch device & enable mobile controls (also toggleable via 📱 button)
+  const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  if (isTouchDevice) document.body.classList.add('touch-mode');
+  const hudTouchBtn = document.getElementById('hudTouchBtn');
+  if (hudTouchBtn) {
+    hudTouchBtn.addEventListener('click', () => {
+      document.body.classList.toggle('touch-mode');
+    });
+  }
+
+  function bindJoystick(padEl, thumbEl, onUpdate) {
+    if (!padEl || !thumbEl) return;
+    let activeId = null;
+    const maxR = 38;
+    const handlePoint = (clientX, clientY) => {
+      const rect = padEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      thumbEl.style.transform = `translate(${dx}px, ${dy}px)`;
+      onUpdate(true, dx / maxR, dy / maxR, Math.min(1, dist / maxR));
+    };
+    const endStick = () => {
+      activeId = null;
+      thumbEl.style.transform = 'translate(0px, 0px)';
+      onUpdate(false, 0, 0, 0);
+    };
+    padEl.addEventListener('touchstart', (e) => {
+      if (activeId !== null) return;
+      const t = e.changedTouches[0];
+      activeId = t.identifier;
+      Audio.unlock();
+      handlePoint(t.clientX, t.clientY);
+      e.preventDefault();
+    }, { passive: false });
+    padEl.addEventListener('touchmove', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === activeId) {
+          handlePoint(t.clientX, t.clientY);
+          e.preventDefault();
+          break;
+        }
+      }
+    }, { passive: false });
+    padEl.addEventListener('touchend', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === activeId) { endStick(); break; }
+      }
+    });
+    padEl.addEventListener('touchcancel', endStick);
+  }
+
+  bindJoystick(document.getElementById('joyMove'), document.getElementById('joyMoveThumb'), (active, nx, ny) => {
+    touchState.moveActive = active;
+    touchState.moveX = active ? nx : 0;
+    touchState.moveY = active ? ny : 0;
+  });
+
+  bindJoystick(document.getElementById('joyAim'), document.getElementById('joyAimThumb'), (active, nx, ny, mag) => {
+    touchState.aimActive = active && mag > 0.14;
+    if (touchState.aimActive) {
+      touchState.aimAngle = Math.atan2(ny, nx);
+    }
+    // Auto-fire smoothly when pushing the right aim stick past 76% edge!
+    touchState.aimFire = active && mag > 0.76;
+    if (touchState.aimFire && !touchState.fireHold) touchState.fireJust = true;
+  });
+
+  const bindHoldBtn = (id, onChange) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const start = (e) => { e.preventDefault(); Audio.unlock(); el.classList.add('active'); onChange(true); };
+    const stop = (e) => { e.preventDefault(); el.classList.remove('active'); onChange(false); };
+    el.addEventListener('touchstart', start, { passive: false });
+    el.addEventListener('touchend', stop, { passive: false });
+    el.addEventListener('touchcancel', stop, { passive: false });
+    el.addEventListener('mousedown', start);
+    el.addEventListener('mouseup', stop);
+    el.addEventListener('mouseleave', () => { el.classList.remove('active'); onChange(false); });
+  };
+
+  bindHoldBtn('btnFireMob', (down) => {
+    if (down && !touchState.fireHold) touchState.fireJust = true;
+    touchState.fireHold = down;
+  });
+  bindHoldBtn('btnUseMob', (down) => { touchState.useHold = down; });
+  bindHoldBtn('btnScoresMob', (down) => {
+    if (mode !== 'playing') return;
+    scoreboardOpen = down;
+    if (down) { renderScoreboard(); scoreboardEl.classList.remove('hidden'); }
+    else scoreboardEl.classList.add('hidden');
+  });
+
+  const btnReloadMob = document.getElementById('btnReloadMob');
+  if (btnReloadMob) btnReloadMob.addEventListener('click', () => { Audio.unlock(); touchState.reloadTap = true; });
+  const btnScopeMob = document.getElementById('btnScopeMob');
+  if (btnScopeMob) btnScopeMob.addEventListener('click', () => { Audio.unlock(); touchState.scopeTap = true; });
+  const btnPrevWpn = document.getElementById('btnPrevWpn');
+  if (btnPrevWpn) btnPrevWpn.addEventListener('click', () => cycleWeaponDir(-1));
+  const btnNextWpn = document.getElementById('btnNextWpn');
+  if (btnNextWpn) btnNextWpn.addEventListener('click', () => cycleWeaponDir(1));
+  const btnBuyMob = document.getElementById('btnBuyMob');
+  if (btnBuyMob) btnBuyMob.addEventListener('click', () => {
+    if (mode !== 'playing') return;
+    if (buyMenuOpen) closeBuyMenu();
+    else {
+      const me = getMyPlayer();
+      if (canPlayerBuy(me)) openBuyMenu();
+    }
+  });
+
+  // Update camera fit cleanly on mobile screen rotation
+  window.addEventListener('orientationchange', () => setTimeout(() => {
+    resize();
+    if (mode === 'playing') cam.zoom = Math.min(viewW / MapData.W, viewH / MapData.H) * 0.96;
+  }, 150));
+
+  // Mouse scroll wheel cycles through available weapons smoothly!
+  window.addEventListener('wheel', (e) => {
+    if (mode !== 'playing' || buyMenuOpen || skinsMenuOpen) return;
+    cycleWeaponDir(e.deltaY > 0 ? 1 : -1);
   }, { passive: true });
 
   // Clickable HUD weapon slot chips

@@ -378,14 +378,15 @@
       { x: 300, y: 175, w: 46, h: 130, type: 'crate' },  // B Train 2
       { x: 1165, y: 120, w: 48, h: 150, type: 'crate' }, // A Red Train
       { x: 1405, y: 165, w: 48, h: 150, type: 'crate' }, // A Blue Train
-      { x: 1250, y: 525, w: 48, h: 130, type: 'crate' }, // Yard train
-      { x: 625, y: 545, w: 48, h: 120, type: 'crate' },  // Popdog train
+      { x: 1250, y: 505, w: 48, h: 125, type: 'crate' }, // Yard train
+      { x: 625, y: 515, w: 48, h: 115, type: 'crate' },  // Popdog train
       { x: 470, y: 1145, w: 56, h: 52, type: 'crate' },
       { x: 1000, y: 1150, w: 56, h: 52, type: 'crate' },
     ],
     floorZones: [
       { x: 60, y: 60, w: 360, h: 360, kind: 'rail' },
       { x: 1065, y: 60, w: 475, h: 370, kind: 'rail' },
+      { x: 60, y: 645, w: 1480, h: 90, kind: 'rail' }, // Live Express Train Track (every 30s!)
       { x: 455, y: 60, w: 575, h: 310, kind: 'steel' },
       { x: 60, y: 455, w: 330, h: 535, kind: 'tunnel' }, // Brown Halls
       { x: 425, y: 405, w: 490, h: 585, kind: 'rail' },
