@@ -285,83 +285,196 @@
       }
       ctx.globalAlpha = 1;
     } else if (knifeSkin.model === 'karambit') {
-      // Iconic curved claw blade + finger ring
+      // Realistic CS2 Karambit: chamfered finger ring, grooved ergonomic grip, razor claw blade & fuller!
+      // Steel finger ring
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(5.8, 2.2, 3.3, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath(); ctx.arc(5.8, 2.2, 3.8, -2.4, -0.7); ctx.stroke();
+      // Grooved black polymer handle
+      ctx.fillStyle = '#181c22';
+      ctx.strokeStyle = '#090c10';
+      ctx.lineWidth = 0.9;
       ctx.beginPath();
-      ctx.arc(8, 2, 3.2, 0, Math.PI * 2);
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-      ctx.strokeStyle = '#0f1216';
-      ctx.lineWidth = 1.2;
+      ctx.moveTo(8.2, -1.6); ctx.lineTo(13.8, -4.0); ctx.lineTo(16.0, -0.8);
+      ctx.lineTo(13.6, 3.4); ctx.lineTo(8.8, 3.0);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Finger grip notches + rivets
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath(); ctx.arc(10.8, 0.2, 0.65, 0, Math.PI * 2); ctx.arc(13.5, -0.8, 0.65, 0, Math.PI * 2); ctx.fill();
+      // Swept forged tiger-claw blade
+      ctx.fillStyle = g;
+      ctx.strokeStyle = '#090c10';
+      ctx.lineWidth = 0.9;
       ctx.beginPath();
-      ctx.moveTo(10, -2);
-      ctx.quadraticCurveTo(22, -9, 25, 4);
-      ctx.quadraticCurveTo(19, 0, 12, 2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      ctx.moveTo(14.0, -3.2);
+      ctx.quadraticCurveTo(25.2, -10.8, 31.8, 3.6);
+      ctx.quadraticCurveTo(24.6, -1.2, 16.0, 2.4);
+      ctx.lineTo(13.8, 1.2);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Blade inner bevel + specular spine highlight
+      ctx.strokeStyle = 'rgba(0,0,0,0.34)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(15.6, -1.6); ctx.quadraticCurveTo(24.0, -6.8, 29.2, 1.6); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.68)';
+      ctx.lineWidth = 0.6;
+      ctx.beginPath(); ctx.moveTo(15.0, -2.9); ctx.quadraticCurveTo(24.8, -9.8, 30.8, 2.0); ctx.stroke();
     } else if (knifeSkin.model === 'butterfly') {
-      // Sleek twin handle + tapered blade
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(6, -3.5, 8, 2.2);
-      ctx.fillRect(6, 1.3, 8, 2.2);
+      // Realistic CS2 Butterfly (Balisong): slotted dual handles, pivot screws, latch, curved bowie blade & bevel!
+      // Upper & lower articulated handles
+      const drawHandle = (yOff, ang) => {
+        ctx.save();
+        ctx.translate(12.2, yOff);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#1e242e';
+        ctx.strokeStyle = '#090c10';
+        ctx.lineWidth = 0.85;
+        ctx.beginPath(); ctx.roundRect(-11.8, -1.7, 12.2, 3.4, 1.0); ctx.fill(); ctx.stroke();
+        // Metallic edge rail + 3 skeleton weight-reduction holes
+        ctx.fillStyle = 'rgba(255,255,255,0.14)';
+        ctx.fillRect(-10.8, -1.2, 10.2, 0.7);
+        ctx.fillStyle = '#090c10';
+        for (let hx = -9.6; hx <= -3.6; hx += 2.8) {
+          ctx.beginPath(); ctx.roundRect(hx, -0.7, 1.7, 1.4, 0.5); ctx.fill();
+        }
+        ctx.restore();
+      };
+      drawHandle(-1.9, -0.18);
+      drawHandle(1.9, 0.18);
+      // Latch on bottom handle end
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(-0.8, 3.1, 2.2, 1.1);
+      // Tang guard + silver pivot pins
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#090c10';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.roundRect(11.6, -4.4, 2.8, 8.8, 1.0); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath(); ctx.arc(13.0, -2.2, 0.85, 0, Math.PI * 2); ctx.arc(13.0, 2.2, 0.85, 0, Math.PI * 2); ctx.fill();
+      // Iconic curved clip-point Butterfly blade
       ctx.fillStyle = g;
+      ctx.strokeStyle = '#090c10';
+      ctx.lineWidth = 0.9;
       ctx.beginPath();
-      ctx.moveTo(13, -2.5);
-      ctx.lineTo(27, -0.5);
-      ctx.lineTo(27, 0.5);
-      ctx.lineTo(13, 2.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      ctx.moveTo(14.0, -2.6);
+      ctx.quadraticCurveTo(22.0, -3.9, 28.0, -1.8);
+      ctx.lineTo(32.8, 0.2);
+      ctx.quadraticCurveTo(25.5, 3.3, 14.0, 2.6);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Fuller groove + razor edge highlight
+      ctx.strokeStyle = 'rgba(0,0,0,0.36)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.moveTo(16.0, -0.9); ctx.lineTo(25.2, -0.9); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+      ctx.lineWidth = 0.6;
+      ctx.beginPath(); ctx.moveTo(14.6, 2.1); ctx.quadraticCurveTo(25.0, 2.7, 31.6, 0.3); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(14.8, -2.2); ctx.quadraticCurveTo(22.0, -3.3, 27.6, -1.5); ctx.stroke();
     } else if (knifeSkin.model === 'm9') {
-      // Long wide bayonet with serrated spine
-      ctx.fillStyle = '#1f2937';
-      ctx.fillRect(6, -2.6, 7, 5.2);
+      // Realistic CS2 M9 Bayonet: ribbed handle, muzzle ring crossguard, serrated sawback teeth & wire-cutter hole!
+      ctx.fillStyle = '#1b2028';
+      ctx.strokeStyle = '#090c10';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath(); ctx.roundRect(1.5, -2.6, 10.6, 5.2, 1.0); ctx.fill(); ctx.stroke();
+      // Handle grip ribs
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 0.7;
+      for (let rx = 3.2; rx <= 10.2; rx += 1.7) {
+        ctx.beginPath(); ctx.moveTo(rx, -2.2); ctx.lineTo(rx, 2.2); ctx.stroke();
+      }
+      // Crossguard + barrel ring
+      ctx.fillStyle = '#2d3748';
+      ctx.strokeStyle = '#090c10';
+      ctx.lineWidth = 0.85;
+      ctx.fillRect(11.6, -5.0, 2.2, 10.0);
+      ctx.strokeRect(11.6, -5.0, 2.2, 10.0);
+      ctx.beginPath(); ctx.arc(12.7, -6.2, 1.7, 0, Math.PI * 2); ctx.stroke();
+      // Wide clip-point blade with 6 sawback teeth!
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.moveTo(13, -3.4);
-      ctx.lineTo(28, -2.4);
-      ctx.lineTo(31, 0);
-      ctx.lineTo(26, 3.4);
-      ctx.lineTo(13, 3.4);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      ctx.moveTo(13.8, -3.5);
+      for (let tx = 15.2; tx <= 23.2; tx += 1.6) {
+        ctx.lineTo(tx, -4.4);
+        ctx.lineTo(tx + 0.8, -3.3);
+      }
+      ctx.lineTo(28.5, -2.4);
+      ctx.lineTo(33.4, 0.2);
+      ctx.quadraticCurveTo(27.5, 4.0, 13.8, 3.6);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Fuller groove + wire-cutter hole + specular edge
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.fillRect(15.2, -1.2, 9.8, 1.6);
+      ctx.fillStyle = '#090c10';
+      ctx.beginPath(); ctx.ellipse(27.2, -0.3, 1.5, 0.85, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.72)'; ctx.lineWidth = 0.6;
+      ctx.beginPath(); ctx.moveTo(14.5, 3.0); ctx.quadraticCurveTo(27.0, 3.3, 32.4, 0.3); ctx.stroke();
     } else if (knifeSkin.model === 'talon') {
+      // Realistic CS2 Talon: ivory/dark ribbed handle, brass rivets, chunky ring & serrated claw blade!
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(5.5, 2.5, 3.4, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.strokeStyle = '#090c10'; ctx.lineWidth = 0.85;
       ctx.beginPath();
-      ctx.moveTo(8, -2.4);
-      ctx.quadraticCurveTo(20, -10, 27, 2);
-      ctx.quadraticCurveTo(19, -2, 10, 2.4);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    } else if (knifeSkin.model === 'skeleton') {
-      ctx.beginPath();
-      ctx.moveTo(7, -3);
-      ctx.lineTo(26, -2);
-      ctx.lineTo(29, 0);
-      ctx.lineTo(26, 2);
-      ctx.lineTo(7, 3);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#0f1216';
-      ctx.beginPath();
-      ctx.ellipse(14, 0, 3.2, 1.4, 0, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      // Default tactical knife
-      ctx.fillStyle = '#1f2937';
-      ctx.fillRect(6, -2, 6, 4);
+      ctx.moveTo(7.8, -1.4); ctx.lineTo(14.0, -4.2); ctx.lineTo(16.2, -0.6);
+      ctx.lineTo(13.8, 3.6); ctx.lineTo(8.5, 3.2);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Brass rivets
+      ctx.fillStyle = '#ca8a04';
+      ctx.beginPath(); ctx.arc(10.8, 0.5, 0.7, 0, Math.PI * 2); ctx.arc(13.6, -0.9, 0.7, 0, Math.PI * 2); ctx.fill();
+      // Jagged claw blade
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.moveTo(12, -2.6);
-      ctx.lineTo(25, 0);
-      ctx.lineTo(12, 2.6);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      ctx.moveTo(14.2, -3.4);
+      ctx.quadraticCurveTo(25.8, -11.2, 32.2, 3.2);
+      ctx.lineTo(27.8, 1.2); ctx.lineTo(26.6, -0.4); ctx.lineTo(24.8, 0.6);
+      ctx.quadraticCurveTo(20.0, -1.0, 15.6, 2.6);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.72)'; ctx.lineWidth = 0.65;
+      ctx.beginPath(); ctx.moveTo(15.2, -3.0); ctx.quadraticCurveTo(25.2, -10.2, 31.2, 1.8); ctx.stroke();
+    } else if (knifeSkin.model === 'skeleton') {
+      // Realistic CS2 Skeleton: forged one-piece tang with paracord ribs, iconic centered spin-hole & spear blade!
+      ctx.fillStyle = g;
+      ctx.strokeStyle = '#090c10'; ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(2.0, -2.5); ctx.lineTo(11.5, -3.6); ctx.lineTo(14.5, -2.8);
+      ctx.lineTo(27.5, -2.2); ctx.lineTo(32.5, 0); ctx.lineTo(27.5, 2.2);
+      ctx.lineTo(14.5, 2.8); ctx.lineTo(11.5, 3.6); ctx.lineTo(2.0, 2.5);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Cord-wrap handle bands
+      ctx.fillStyle = '#181c22';
+      for (let bx = 3.6; bx <= 9.2; bx += 2.0) {
+        ctx.fillRect(bx, -2.8, 1.1, 5.6);
+      }
+      // Iconic centered oval spin hole + bevel glint
+      ctx.fillStyle = '#090c10';
+      ctx.beginPath(); ctx.ellipse(15.2, 0, 3.3, 1.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#475569'; ctx.lineWidth = 0.6; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.72)'; ctx.lineWidth = 0.6;
+      ctx.beginPath(); ctx.moveTo(19.0, -1.5); ctx.lineTo(31.2, -0.1); ctx.stroke();
+    } else {
+      // Realistic Tactical / Bayonet / Flip Knife: contoured grip, pommel, crossguard & drop-point steel bevel!
+      ctx.fillStyle = '#1b2028';
+      ctx.strokeStyle = '#090c10'; ctx.lineWidth = 0.85;
+      ctx.beginPath(); ctx.roundRect(2.0, -2.4, 10.0, 4.8, 1.0); ctx.fill(); ctx.stroke();
+      // Pommel + grip texture
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(1.6, -2.7, 1.4, 5.4);
+      ctx.fillStyle = '#2d3748';
+      ctx.fillRect(11.6, -4.4, 2.0, 8.8);
+      ctx.strokeRect(11.6, -4.4, 2.0, 8.8);
+      // Drop-point blade
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(13.6, -3.0);
+      ctx.lineTo(25.2, -2.4);
+      ctx.lineTo(31.8, 0.2);
+      ctx.quadraticCurveTo(25.4, 3.4, 13.6, 3.0);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Fuller groove + razor edge highlight
+      ctx.strokeStyle = 'rgba(0,0,0,0.34)'; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(15.4, -0.8); ctx.lineTo(23.8, -0.8); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.72)'; ctx.lineWidth = 0.6;
+      ctx.beginPath(); ctx.moveTo(14.4, 2.4); ctx.quadraticCurveTo(25.0, 2.8, 30.8, 0.3); ctx.stroke();
     }
     ctx.restore();
   }
