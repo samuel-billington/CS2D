@@ -330,7 +330,8 @@
       }
     }
     list.push({ min: 500, max: 1499, code: 'M', name: 'MASTER', color: '#facc15' });
-    list.push({ min: 1500, max: 999999, code: 'PRO', name: 'PRO', color: '#22d3ee' });
+    list.push({ min: 1500, max: 9999, code: 'PRO', name: 'PRO', color: '#22d3ee' });
+    list.push({ min: 10000, max: 999999, code: 'HACK', name: 'HACKER', color: '#4ade80' });
     for (let i = 0; i < list.length; i++) {
       list[i].max = i < list.length - 1 ? list[i + 1].min - 1 : 999999;
     }
@@ -3426,12 +3427,15 @@
       </div>
     `).join('');
 
-    const masterTier = RANK_TIERS[RANK_TIERS.length - 2];
-    const proTier = RANK_TIERS[RANK_TIERS.length - 1];
+    const masterTier = RANK_TIERS[RANK_TIERS.length - 3];
+    const proTier = RANK_TIERS[RANK_TIERS.length - 2];
+    const hackerTier = RANK_TIERS[RANK_TIERS.length - 1];
     const masterReached = mvps >= masterTier.min;
     const masterCurrent = tier.name === masterTier.name;
     const proReached = mvps >= proTier.min;
     const proCurrent = tier.name === proTier.name;
+    const hackerReached = mvps >= hackerTier.min;
+    const hackerCurrent = tier.name === hackerTier.name;
     const masterHtml = `
       <div style="margin:8px 0 4px;padding:10px 12px;border:1.5px solid ${masterTier.color}${masterCurrent ? '' : '88'};border-radius:8px;background:${masterCurrent ? 'linear-gradient(120deg, rgba(250,204,21,0.28), rgba(244,63,94,0.18))' : 'linear-gradient(120deg, rgba(250,204,21,0.12), rgba(15,23,42,0.6))'};display:flex;align-items:center;justify-content:space-between;">
         <div style="display:flex;align-items:center;gap:10px;">
@@ -3448,10 +3452,20 @@
           <span style="width:32px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;color:#0f172a;background:${proTier.color};">PRO</span>
           <div>
             <div style="font-size:14px;font-weight:900;letter-spacing:0.12em;color:${proTier.color};">⚡ PRO</div>
-            <div style="font-size:10px;color:${proReached ? '#a5f3fc' : '#94a3b8'};">${proReached ? 'ULTIMATE PRO UNLOCKED' : 'ULTIMATE RANK — SINGLE TIER'}</div>
+            <div style="font-size:10px;color:${proReached ? '#a5f3fc' : '#94a3b8'};">${proReached ? 'PRO UNLOCKED' : 'ELITE PRO RANK — SINGLE TIER'}</div>
           </div>
         </div>
         <div style="font-family:Consolas,monospace;font-size:13px;font-weight:900;color:${proReached ? '#fff' : proTier.color};">★ ${proTier.min.toLocaleString()} MVPs</div>
+      </div>
+      <div style="margin:6px 0 4px;padding:12px 12px;border:1.5px solid ${hackerTier.color}${hackerCurrent ? '' : 'aa'};border-radius:8px;background:${hackerCurrent ? 'linear-gradient(120deg, rgba(34,197,94,0.36), rgba(6,78,59,0.55))' : 'linear-gradient(120deg, rgba(34,197,94,0.16), rgba(5,15,10,0.86))'};display:flex;align-items:center;justify-content:space-between;box-shadow:0 0 22px rgba(74,222,128,0.24);">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="width:40px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:Consolas,monospace;font-weight:900;font-size:10px;color:#052e16;background:${hackerTier.color};">&gt;_</span>
+          <div>
+            <div style="font-family:Consolas,monospace;font-size:15px;font-weight:900;letter-spacing:0.14em;color:${hackerTier.color};">HACKER</div>
+            <div style="font-size:10px;color:${hackerReached ? '#bbf7d0' : '#86efac'};">${hackerReached ? 'FINAL RANK UNLOCKED' : 'FINAL RANK — SINGLE TIER'}</div>
+          </div>
+        </div>
+        <div style="font-family:Consolas,monospace;font-size:13px;font-weight:900;color:${hackerReached ? '#fff' : hackerTier.color};">★ ${hackerTier.min.toLocaleString()} MVPs</div>
       </div>
     `;
 
@@ -3522,7 +3536,7 @@
       </div>
       <div class="ranks-sub">${mLabel.toUpperCase()} TOP 100 — 10 / 100 ACTIVE (MOST MVPs = #1)</div>
       ${top100Html}
-      <div class="ranks-sub">42 MVP RANKS — BRONZE 1 TO PRO</div>
+      <div class="ranks-sub">43 MVP RANKS — BRONZE 1 TO HACKER</div>
       ${ladderHtml}
       ${masterHtml}
       <div class="ranks-sub">${mLabel.toUpperCase()} RECENT MATCHES</div>
