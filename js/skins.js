@@ -46,7 +46,17 @@
     { id: 'skeleton_marble', name: 'Skeleton | Marble Fade', short: 'SKELETON', reqKills: 80, model: 'skeleton', rarity: 'knife', stops: ['#ef4444', '#facc15', '#2563eb'] },
     { id: 'butterfly_emerald', name: 'Butterfly | Emerald', short: 'BUTTERFLY', reqKills: 160, model: 'butterfly', rarity: 'knife', stops: ['#047857', '#34d399', '#a7f3d0'] },
     { id: 'karambit_lore', name: 'Karambit | Gold Lore', short: 'KARAMBIT', reqKills: 320, model: 'karambit', rarity: 'knife', stops: ['#fde047', '#ca8a04', '#fef9c3'] },
+    { id: 'bayonet_sapphire', name: 'Bayonet | Sapphire', short: 'BAYONET', reqKills: 640, model: 'm9', rarity: 'knife', stops: ['#1e3a8a', '#3b82f6', '#67e8f9'] },
+    { id: 'stiletto_ruby', name: 'Stiletto | Ruby', short: 'STILETTO', reqKills: 1000, model: 'skeleton', rarity: 'knife', stops: ['#7f1d1d', '#ef4444', '#fda4af'] },
+    { id: 'flip_gamma', name: 'Flip | Gamma Doppler', short: 'FLIP', reqKills: 1500, model: 'bayonet', rarity: 'knife', stops: ['#064e3b', '#10b981', '#22d3ee'] },
+    { id: 'huntsman_slaughter', name: 'Huntsman | Slaughter', short: 'HUNTSMAN', reqKills: 2000, model: 'm9', rarity: 'knife', stops: ['#991b1b', '#f43f5e', '#450a0a'] },
+    { id: 'ursus_fade', name: 'Ursus | Fade', short: 'URSUS', reqKills: 2500, model: 'bayonet', rarity: 'knife', stops: ['#eab308', '#f97316', '#a855f7'] },
+    { id: 'nomad_cobalt', name: 'Nomad | Cobalt Quartz', short: 'NOMAD', reqKills: 3000, model: 'talon', rarity: 'knife', stops: ['#0f172a', '#2563eb', '#38bdf8'] },
+    { id: 'kukri_crimson', name: 'Kukri | Crimson Web', short: 'KUKRI', reqKills: 3500, model: 'talon', rarity: 'knife', stops: ['#dc2626', '#7f1d1d', '#111827'] },
+    { id: 'classic_case', name: 'Classic | Blue Gem', short: 'CLASSIC', reqKills: 4000, model: 'm9', rarity: 'knife', stops: ['#0284c7', '#38bdf8', '#fde047'] },
+    { id: 'm9_blackpearl', name: 'M9 Bayonet | Black Pearl', short: 'M9 PEARL', reqKills: 4500, model: 'm9', rarity: 'knife', stops: ['#1e1b4b', '#6d28d9', '#f472b6'] },
     { id: 'karambit_sovereign', name: '★ Sovereign | Celestial', short: 'SOVEREIGN', reqKills: 5000, model: 'sovereign', rarity: 'mythic', style: 'cosmic', stops: ['#ff4df0', '#6366f1', '#22d3ee', '#facc15', '#ff4df0'] },
+    { id: 'butterfly_plasma', name: '★ Butterfly | Cyber Void', short: 'CYBER VOID', reqKills: 5500, model: 'butterfly', rarity: 'mythic', style: 'cosmic', stops: ['#22d3ee', '#a855f7', '#ec4899', '#4ade80', '#22d3ee'] },
   ];
 
   const skinMap = {};
