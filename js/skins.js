@@ -887,36 +887,252 @@
     }
   }
 
-  // Draw large polished realistic weapon/knife preview onto a Loadout canvas
-  function renderPreview(canvas, itemId, skinObj, isKnife, shimmer = 0) {
+  // Draw CS2-style front-facing Tactical Operator holding the previewed weapon/knife & skin!
+  function drawFrontOperator(ctx, cx, cy, sc, isCT, itemId, skinObj, isKnife, shimmer) {
+    const rar = RARITIES[skinObj.rarity] || RARITIES.milspec;
+    const breath = Math.sin(shimmer * 2.1) * 1.4;
+    ctx.save();
+    ctx.translate(cx, cy + breath);
+    ctx.scale(sc, sc);
+
+    // Subtle rim glow behind operator shoulders matched to equipped skin rarity!
+    const rim = ctx.createRadialGradient(0, -18, 10, 0, -10, 68);
+    rim.addColorStop(0, `${rar.color}55`);
+    rim.addColorStop(0.55, `${rar.color}16`);
+    rim.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rim;
+    ctx.beginPath();
+    ctx.arc(0, -14, 68, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Soft tactical pedestal shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.48)';
+    ctx.beginPath();
+    ctx.ellipse(0, 62, 38, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Upper legs / combat pants
+    const pantCol = isCT ? '#1b2838' : '#3d3428';
+    ctx.fillStyle = pantCol;
+    ctx.strokeStyle = '#090c12';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(-22, 30, 19, 34, 6);
+    ctx.roundRect(3, 30, 19, 34, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Radio antenna peeking behind CT left shoulder
+    if (isCT) {
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-24, -18); ctx.lineTo(-27, -46);
+      ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(-27, -46, 2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Arms (behind torso edges)
+    const sleeveGrad = ctx.createLinearGradient(-42, -16, 42, 16);
+    sleeveGrad.addColorStop(0, isCT ? '#1f3652' : '#5e4b34');
+    sleeveGrad.addColorStop(0.5, isCT ? '#16273c' : '#4a3a27');
+    sleeveGrad.addColorStop(1, isCT ? '#1f3652' : '#5e4b34');
+    ctx.fillStyle = sleeveGrad;
+    ctx.beginPath();
+    ctx.roundRect(-39, -18, 16, 42, 7);
+    ctx.roundRect(23, -18, 16, 42, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    // Team shoulder stripes
+    ctx.fillStyle = isCT ? '#38bdf8' : '#f59e0b';
+    ctx.fillRect(-38, -8, 14, 3.2);
+    ctx.fillRect(24, -8, 14, 3.2);
+
+    // Torso / Ballistic Vest (shaded gradient)
+    const vestGrad = ctx.createLinearGradient(-26, -24, 26, 32);
+    vestGrad.addColorStop(0, isCT ? '#27466b' : '#735634');
+    vestGrad.addColorStop(0.55, isCT ? '#162940' : '#4b3822');
+    vestGrad.addColorStop(1, isCT ? '#0f1c2d' : '#2e2214');
+    ctx.fillStyle = vestGrad;
+    ctx.beginPath();
+    ctx.moveTo(-26, -22);
+    ctx.quadraticCurveTo(0, -28, 26, -22);
+    ctx.lineTo(29, 28);
+    ctx.quadraticCurveTo(0, 35, -29, 28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Chest armor plate & MOLLE pouches
+    ctx.fillStyle = isCT ? '#112031' : '#352718';
+    ctx.beginPath();
+    ctx.roundRect(-18, -14, 36, 32, 4);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = isCT ? '#1e3a5f' : '#574128';
+    for (let px = -14; px <= 6; px += 10) {
+      ctx.beginPath(); ctx.roundRect(px, 6, 8, 11, 1.5); ctx.fill();
+    }
+    // Tactical belt + buckle
+    ctx.fillStyle = '#0f1318';
+    ctx.fillRect(-26, 26, 52, 7);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(-5, 27, 10, 5);
+
+    // Neck / Collar / T Shemagh Scarf
+    ctx.fillStyle = isCT ? '#0f172a' : '#b45309';
+    ctx.beginPath();
+    ctx.ellipse(0, -25, 13, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (!isCT) {
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(-10, -24); ctx.lineTo(10, -22); ctx.stroke();
+    }
+
+    // Head + Balaclava / Face
+    ctx.fillStyle = isCT ? '#111827' : '#d6a47e';
+    ctx.beginPath();
+    ctx.arc(0, -40, 14.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#090c10';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    if (isCT) {
+      // CT Headset ear cups
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(-17.5, -45, 4.5, 10);
+      ctx.fillRect(13, -45, 4.5, 10);
+      // Sculpted Kevlar Helmet + NVG mount
+      const hGrad = ctx.createRadialGradient(-4, -50, 2, 0, -44, 20);
+      hGrad.addColorStop(0, '#60a5fa');
+      hGrad.addColorStop(0.55, '#2563eb');
+      hGrad.addColorStop(1, '#1e3a8a');
+      ctx.fillStyle = hGrad;
+      ctx.beginPath();
+      ctx.arc(0, -43, 15.8, Math.PI * 0.96, Math.PI * 2.04);
+      ctx.quadraticCurveTo(0, -37, -15.8, -42);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // NVG bracket on forehead
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-4, -53, 8, 6);
+      // Dual reflective blue tactical goggles
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.roundRect(-11.5, -43, 23, 8.5, 3); ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.roundRect(-9.5, -41.2, 8.2, 5, 1.5); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(1.3, -41.2, 8.2, 5, 1.5); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.fillRect(-8.5, -40.5, 3.2, 1.6);
+      ctx.fillRect(2.3, -40.5, 3.2, 1.6);
+    } else {
+      // T Bandana / Desert cap + sunglasses + beard shadow
+      ctx.fillStyle = '#3b2414';
+      ctx.beginPath(); ctx.arc(0, -36, 13.8, 0.15, Math.PI - 0.15); ctx.fill();
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath();
+      ctx.arc(0, -43.5, 15, Math.PI, Math.PI * 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(-14.5, -45, 29, 3.6);
+      // Dark tactical aviator sunglasses
+      ctx.fillStyle = '#090c10';
+      ctx.beginPath(); ctx.roundRect(-10.8, -42.5, 9.2, 5.8, 2); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(1.6, -42.5, 9.2, 5.8, 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(251,191,36,0.55)'; ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.moveTo(-9, -41); ctx.lineTo(-4, -41); ctx.moveTo(3.4, -41); ctx.lineTo(8.4, -41); ctx.stroke();
+    }
+
+    // Held Weapon / Knife diagonally across the operator's chest with the EQUIPPED SKIN!
+    ctx.save();
+    ctx.translate(2, 4);
+    ctx.rotate(-0.22);
+    if (isKnife) {
+      ctx.translate(-22, -4);
+      drawKnifeModel(ctx, skinObj, 1.9, shimmer);
+    } else {
+      ctx.scale(0.32, 0.32);
+      drawRealisticWeapon(ctx, itemId, skinObj, shimmer);
+    }
+    ctx.restore();
+
+    // Front gloved hands gripping the weapon!
+    const gloveCol = skinObj && skinObj.id !== 'default'
+      ? (skinObj.accent || (isCT ? '#334155' : '#4a3723'))
+      : (isCT ? '#334155' : '#4a3723');
+    ctx.fillStyle = gloveCol;
+    ctx.strokeStyle = '#090c10';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(-14, 10, 6.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(15, 2, 5.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // Draw large polished CS2 Loadout showcase: front-facing operator + big realistic weapon/knife preview!
+  function renderPreview(canvas, itemId, skinObj, isKnife, shimmer = 0, isCT = true) {
     const ctx = canvas.getContext('2d');
     const w = canvas.width, h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    // Subtle dark studio spotlight colored by rarity
+    // Rich dark studio spotlight colored by rarity
     const rar = RARITIES[skinObj.rarity] || RARITIES.milspec;
-    const bg = ctx.createRadialGradient(w / 2, h / 2 + 6, 14, w / 2, h / 2, w * 0.56);
-    bg.addColorStop(0, `${rar.color}3c`);
-    bg.addColorStop(0.55, 'rgba(18, 23, 32, 0.92)');
-    bg.addColorStop(1, 'rgba(9, 12, 17, 0.98)');
+    const bg = ctx.createRadialGradient(w * 0.58, h / 2 + 4, 16, w / 2, h / 2, w * 0.65);
+    bg.addColorStop(0, `${rar.color}42`);
+    bg.addColorStop(0.5, 'rgba(18, 24, 34, 0.94)');
+    bg.addColorStop(1, 'rgba(8, 11, 16, 0.99)');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle studio floor line & shadow under weapon
+    // Subtle studio floor perspective grid
+    ctx.strokeStyle = 'rgba(255,255,255,0.045)';
+    ctx.lineWidth = 1;
+    const floorY = h - 22;
+    ctx.beginPath();
+    ctx.moveTo(0, floorY); ctx.lineTo(w, floorY);
+    for (let gx = 0; gx <= w; gx += 48) {
+      ctx.moveTo(gx, floorY); ctx.lineTo(gx + (gx - w / 2) * 0.25, h);
+    }
+    ctx.stroke();
+
+    // Left: CS2-style front-facing Operator holding the weapon/knife & equipped skin!
+    const opScale = h >= 170 ? 1.15 : 0.78;
+    const opX = Math.max(58, w * 0.17);
+    const opY = h * 0.56;
+    drawFrontOperator(ctx, opX, opY, opScale, isCT, itemId, skinObj, isKnife, shimmer);
+
+    // Right: Crisp divider + huge studio weapon/knife close-up
+    const divX = w * 0.31;
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.beginPath(); ctx.moveTo(divX, 14); ctx.lineTo(divX, h - 18); ctx.stroke();
+
+    const wpnCenterX = w * 0.66;
+    const wpnCenterY = h * 0.5;
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.beginPath();
-    ctx.ellipse(w / 2, h - 22, isKnife ? 110 : 148, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(wpnCenterX, h - 18, Math.min(w * 0.27, isKnife ? 92 : 122), 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.save();
     if (isKnife) {
-      ctx.translate(w / 2 - 86, h / 2 + 8);
+      const kScale = h >= 170 ? 4.4 : 2.9;
+      ctx.translate(wpnCenterX - 68 * (kScale / 4.4), wpnCenterY + 6);
       ctx.rotate(-0.14);
-      drawKnifeModel(ctx, skinObj, 5.2, shimmer);
+      drawKnifeModel(ctx, skinObj, kScale, shimmer);
     } else {
-      ctx.translate(w / 2 - 10, h / 2 + 2);
+      const gScale = h >= 170 ? 0.88 : 0.7;
+      ctx.translate(wpnCenterX - 6, wpnCenterY + 2);
       ctx.rotate(-0.04);
-      ctx.scale(1.06, 1.06);
+      ctx.scale(gScale, gScale);
       drawRealisticWeapon(ctx, itemId, skinObj, shimmer);
     }
     ctx.restore();

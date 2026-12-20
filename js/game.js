@@ -3142,7 +3142,7 @@
     rarEl.style.background = `${rar.color}22`;
     document.getElementById('bpStats').textContent = `DMG ${def.damage}  ·  MAG ${def.mag}/${def.reserve}  ·  RPM ${Math.round(60 / def.fireRate)}  ·  SPD ${def.moveSpeed}`;
     buyPreviewBarEl.classList.remove('hidden');
-    Skins.renderPreview(buyPreviewCanvas, wpnId, skinObj, false, time);
+    Skins.renderPreview(buyPreviewCanvas, wpnId, skinObj, false, time, (getMyPlayer()?.team || chosenSide) === 'CT');
   }
 
   function renderBuyMenu() {
@@ -4200,7 +4200,7 @@
     render();
     if (buyMenuOpen && buyHoverWeaponId && buyPreviewCanvas && WEAPONS[buyHoverWeaponId]) {
       const sk = Skins.getWeaponSkin(skinLoadout.weapons[buyHoverWeaponId] || 'default');
-      Skins.renderPreview(buyPreviewCanvas, buyHoverWeaponId, sk, false, time);
+      Skins.renderPreview(buyPreviewCanvas, buyHoverWeaponId, sk, false, time, (getMyPlayer()?.team || chosenSide) === 'CT');
     }
     if (skinsMenuOpen && skinPreviewCanvas) {
       const isK = selectedSkinTarget === 'knife';
@@ -4209,7 +4209,7 @@
       const eq = isK
         ? Skins.getKnifeSkin(pid)
         : Skins.getWeaponSkin(pid);
-      Skins.renderPreview(skinPreviewCanvas, selectedSkinTarget, eq, isK, time);
+      Skins.renderPreview(skinPreviewCanvas, selectedSkinTarget, eq, isK, time, (getMyPlayer()?.team || chosenSide) === 'CT');
     }
     requestAnimationFrame(loop);
   }
