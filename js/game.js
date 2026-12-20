@@ -258,7 +258,20 @@
   const DEFAULT_LOADOUT = {
     knife: 'knife_default',
     weapons: {},
+    favPrimary: null,
+    favPistol: null,
   };
+
+  function getSavedTotalKills() {
+    try {
+      const raw = localStorage.getItem('cs2d_profile_v2');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.totalKills === 'number') return parsed.totalKills;
+      }
+    } catch (_) {}
+    return 0;
+  }
 
   function loadSkinLoadout() {
     try {
@@ -266,8 +279,8 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.weapons) {
-          // Ensure saved equipped skins are actually unlocked by current kills
-          const k = profile.totalKills || 0;
+          // Ensure saved equipped skins are actually unlocked by current kills (read safely before profile init!)
+          const k = getSavedTotalKills();
           if (!Skins.isUnlocked(Skins.getKnifeSkin(parsed.knife), k)) {
             parsed.knife = 'knife_default';
           }
@@ -276,11 +289,13 @@
               delete parsed.weapons[wid];
             }
           }
+          if (!parsed.favPrimary || !WEAPONS[parsed.favPrimary]) parsed.favPrimary = null;
+          if (!parsed.favPistol || !WEAPONS[parsed.favPistol]) parsed.favPistol = null;
           return parsed;
         }
       }
     } catch (_) {}
-    return { knife: DEFAULT_LOADOUT.knife, weapons: { ...DEFAULT_LOADOUT.weapons } };
+    return { knife: DEFAULT_LOADOUT.knife, weapons: { ...DEFAULT_LOADOUT.weapons }, favPrimary: null, favPistol: null };
   }
 
   function saveSkinLoadout() {
@@ -703,7 +718,13 @@
           const dmGuns = p.team === 'CT'
             ? ['m4a1s', 'm4a4', 'aug', 'famas', 'awp', 'ssg08', 'p90']
             : ['ak47', 'sg553', 'galil', 'awp', 'ssg08', 'p90'];
-          p.giveWeapon(p.isBot ? dmGuns[Math.floor(Math.random() * dmGuns.length)] : (p.team === 'CT' ? 'm4a1s' : 'ak47'), true);
+          const humanPrimary = (skinLoadout.favPrimary && WEAPONS[skinLoadout.favPrimary] && WEAPONS[skinLoadout.favPrimary].slot === 1)
+            ? skinLoadout.favPrimary
+            : (p.team === 'CT' ? 'm4a1s' : 'ak47');
+          p.giveWeapon(p.isBot ? dmGuns[Math.floor(Math.random() * dmGuns.length)] : humanPrimary, true);
+        }
+        if (!p.isBot && skinLoadout.favPistol && WEAPONS[skinLoadout.favPistol] && WEAPONS[skinLoadout.favPistol].slot === 2) {
+          p.giveWeapon(skinLoadout.favPistol, false);
         }
         if (isDm || (isPractice && p.isBot)) {
           const sp = pickSafeDmSpawn(p.team);
@@ -3230,6 +3251,10 @@
       if (w && me.money >= w.cost) {
         me.money -= w.cost;
         me.giveWeapon(id, true);
+        // Save player's favorite equipped primary/pistol so it auto-equips across matches & reloads!
+        if (w.slot === 1) skinLoadout.favPrimary = id;
+        else if (w.slot === 2) skinLoadout.favPistol = id;
+        saveSkinLoadout();
       }
     }
     Audio.playBuy();
