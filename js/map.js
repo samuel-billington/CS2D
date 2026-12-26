@@ -551,16 +551,44 @@
   let cachedMapCanvas = null;
   let cachedRadarCanvas = null;
 
+  // Rebuild cached map canvas automatically once pixel-art tiles & crate sprites finish loading
+  if (window.CSAssets) {
+    window.CSAssets.onLoad(() => {
+      cachedMapCanvas = null;
+      cachedRadarCanvas = null;
+    });
+  }
+
   function buildStaticMapCanvas() {
     const c = document.createElement('canvas');
     c.width = W;
     c.height = H;
     const ctx = c.getContext('2d');
+    const A = window.CSAssets;
 
     // Map-themed sandstone base
     const pal = activeMap.palette || dust2Preset.palette;
     ctx.fillStyle = pal.base;
     ctx.fillRect(0, 0, W, H);
+
+    // Subtle pixel-art floor tile pattern blended softly with each map's palette!
+    if (A) {
+      const mId = (activeMap && activeMap.id) || 'dust2';
+      const tileKey = (mId === 'train' || mId === 'nuke' || mId === 'cache' || mId === 'overpass' || mId === 'vertigo' || mId === 'skybridges')
+        ? 'tile_concrete'
+        : ((mId === 'jungle' || mId === 'ancient') ? 'tile_dirt' : 'tile_stone');
+      const tileImg = A.get(tileKey);
+      if (tileImg) {
+        const pat = ctx.createPattern(tileImg, 'repeat');
+        if (pat) {
+          ctx.save();
+          ctx.globalAlpha = 0.28;
+          ctx.fillStyle = pat;
+          ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+        }
+      }
+    }
 
     // Subtle tile grid & grain
     ctx.strokeStyle = pal.grid;
@@ -688,10 +716,16 @@
       }
     }
 
-    // Bomb site painted decals
+    // Bomb site painted decals (with subtle industrial hazard border on tech maps!)
     for (const key of ['A', 'B']) {
       const s = sites[key];
       ctx.save();
+      const hazImg = A && A.get('tile_hazard');
+      if (hazImg && ['train', 'nuke', 'cache', 'overpass', 'vertigo', 'skybridges'].includes(activeMap.id)) {
+        ctx.globalAlpha = 0.24;
+        ctx.drawImage(hazImg, s.x, s.y, s.w, s.h);
+        ctx.globalAlpha = 1;
+      }
       ctx.strokeStyle = 'rgba(178, 42, 34, 0.72)';
       ctx.lineWidth = 4;
       ctx.setLineDash([14, 10]);
@@ -743,21 +777,74 @@
         ctx.lineWidth = 2;
         ctx.strokeRect(o.x, o.y, o.w, o.h);
       } else if (o.type === 'crate') {
-        ctx.fillStyle = palObs.crateOuter;
-        ctx.fillRect(o.x, o.y, o.w, o.h);
-        ctx.fillStyle = palObs.crateInner;
-        ctx.fillRect(o.x + 4, o.y + 4, o.w - 8, o.h - 8);
-        ctx.strokeStyle = palObs.crateStroke;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(o.x, o.y, o.w, o.h);
-        // Diagonal brace
-        ctx.beginPath();
-        ctx.moveTo(o.x + 5, o.y + 5);
-        ctx.lineTo(o.x + o.w - 5, o.y + o.h - 5);
-        ctx.moveTo(o.x + o.w - 5, o.y + 5);
-        ctx.lineTo(o.x + 5, o.y + o.h - 5);
-        ctx.strokeStyle = 'rgba(84,56,29,0.48)';
-        ctx.stroke();
+        const ratio = o.w / Math.max(1, o.h);
+        const hHash = Math.abs(Math.floor(o.x * 13 + o.y * 7)) % 10;
+        let drawn = false;
+        if (A) {
+          if (ratio >= 1.55 && o.h <= 64) {
+            // Wide low cover: sandbags or concrete jersey barrier tiled naturally
+            const propImg = (hHash % 2 === 0 ? A.get('sandbags') : A.get('barrier')) || A.get('crate_wood');
+            if (propImg) {
+              const tiles = Math.max(1, Math.round(o.w / Math.max(o.h * 1.85, 60)));
+              const tw = o.w / tiles;
+              for (let ti = 0; ti < tiles; ti++) ctx.drawImage(propImg, o.x + ti * tw, o.y, tw, o.h);
+              drawn = true;
+            }
+          } else if (ratio <= 0.62) {
+            // Tall narrow cover (e.g. freight cars on Train / narrow walls): repeat square crates vertically (NEVER stretch barrels!)
+            const propImg = (hHash % 2 === 0 ? A.get('crate_ammo') : A.get('crate_wood')) || A.get('crate_wood');
+            if (propImg) {
+              const tiles = Math.max(1, Math.round(o.h / Math.max(o.w, 34)));
+              const th = o.h / tiles;
+              for (let ti = 0; ti < tiles; ti++) ctx.drawImage(propImg, o.x, o.y + ti * th, o.w, th);
+              drawn = true;
+            }
+          } else if (ratio >= 1.55) {
+            // Wide tall cover: repeat square crates horizontally
+            const propImg = (hHash % 2 === 0 ? A.get('crate_wood') : A.get('crate_ammo'));
+            if (propImg) {
+              const tiles = Math.max(1, Math.round(o.w / Math.max(o.h, 36)));
+              const tw = o.w / tiles;
+              for (let ti = 0; ti < tiles; ti++) ctx.drawImage(propImg, o.x + ti * tw, o.y, tw, o.h);
+              drawn = true;
+            }
+          } else if (o.w <= 62 && o.h <= 64 && ratio >= 0.68 && ratio <= 1.35) {
+            // Compact square props: red/blue hazard barrels, tire stacks, cardboard boxes!
+            const propImg = (hHash < 3 ? A.get('barrel_red') : (hHash < 5 ? A.get('barrel_blue') : (hHash < 7 ? A.get('tires') : A.get('cardboard')))) || A.get('crate_wood');
+            if (propImg) {
+              ctx.drawImage(propImg, o.x, o.y, o.w, o.h);
+              drawn = true;
+            }
+          } else {
+            const pickList = ['crate_wood', 'crate_wood2', 'crate_ammo', 'cardboard', 'crate_wood'];
+            const propImg = A.get(pickList[hHash % pickList.length]);
+            if (propImg) {
+              ctx.drawImage(propImg, o.x, o.y, o.w, o.h);
+              drawn = true;
+            }
+          }
+        }
+        if (drawn) {
+          ctx.strokeStyle = 'rgba(18, 14, 10, 0.34)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(o.x, o.y, o.w, o.h);
+        } else {
+          ctx.fillStyle = palObs.crateOuter;
+          ctx.fillRect(o.x, o.y, o.w, o.h);
+          ctx.fillStyle = palObs.crateInner;
+          ctx.fillRect(o.x + 4, o.y + 4, o.w - 8, o.h - 8);
+          ctx.strokeStyle = palObs.crateStroke;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(o.x, o.y, o.w, o.h);
+          // Diagonal brace
+          ctx.beginPath();
+          ctx.moveTo(o.x + 5, o.y + 5);
+          ctx.lineTo(o.x + o.w - 5, o.y + o.h - 5);
+          ctx.moveTo(o.x + o.w - 5, o.y + 5);
+          ctx.lineTo(o.x + 5, o.y + o.h - 5);
+          ctx.strokeStyle = 'rgba(84,56,29,0.48)';
+          ctx.stroke();
+        }
       } else if (o.type === 'wood') {
         ctx.fillStyle = '#7a4822';
         ctx.fillRect(o.x, o.y, o.w, o.h);

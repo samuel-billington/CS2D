@@ -1021,6 +1021,7 @@
         victim.respawnTimer = gameMode === 'practice' ? 0.08 : (gameMode === 'rush' ? RUSH_RESPAWN_TIME : DM_RESPAWN_TIME);
       }
       decals.push({ x: victim.x, y: victim.y, r: 16 + Math.random() * 6, kind: 'blood' });
+      decals.push({ x: victim.x, y: victim.y, r: 22, kind: victim.team === 'CT' ? 'corpse_ct' : 'corpse_t', flip: Math.random() < 0.5, rot: (Math.random() - 0.5) * 0.45 });
 
       // Credit assists (teammates who dealt >= 30 dmg within last 6s)
       for (const [aidStr, info] of Object.entries(victim.damagedBy)) {
@@ -2071,9 +2072,24 @@
     // 1. Pre-rendered Dust II map
     ctx.drawImage(MapData.getStaticCanvas(), 0, 0);
 
-    // 2. Floor decals (blood, scorch)
+    // 2. Floor decals (blood, scorch, fallen pixel-art CT/T corpses!)
+    const A = window.CSAssets;
     for (const d of decals) {
       ctx.save();
+      if ((d.kind === 'corpse_ct' || d.kind === 'corpse_t') && A) {
+        const cImg = A.get(d.kind === 'corpse_ct' ? 'ct_dead' : 't_dead');
+        if (cImg) {
+          ctx.translate(d.x, d.y);
+          ctx.rotate(d.rot || 0);
+          if (d.flip) ctx.scale(-1, 1);
+          ctx.globalAlpha = 0.92;
+          const cw = 46;
+          const ch = cw * (cImg.height / cImg.width);
+          ctx.drawImage(cImg, -cw / 2, -ch / 2, cw, ch);
+          ctx.restore();
+          continue;
+        }
+      }
       ctx.fillStyle = d.kind === 'blood' ? 'rgba(135, 22, 22, 0.45)' : 'rgba(20, 18, 16, 0.52)';
       ctx.beginPath();
       ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
@@ -2147,11 +2163,16 @@
       ctx.save();
       ctx.translate(g.x, g.y);
       ctx.rotate(g.spin || 0);
-      ctx.fillStyle = col;
-      ctx.fillRect(-4, -5.5, 8, 11);
-      ctx.strokeStyle = '#111';
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(-4, -5.5, 8, 11);
+      const nImg = A && A.get(g.kind === 'smoke' ? 'nade_smoke' : (g.kind === 'flash' ? 'nade_flash' : (g.kind === 'he' ? 'nade_he' : null)));
+      if (nImg) {
+        ctx.drawImage(nImg, -9, -11, 18, 22);
+      } else {
+        ctx.fillStyle = col;
+        ctx.fillRect(-4, -5.5, 8, 11);
+        ctx.strokeStyle = '#111';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(-4, -5.5, 8, 11);
+      }
       ctx.restore();
     }
 
@@ -2469,29 +2490,38 @@
 
   function drawBomb() {
     ctx.save();
+    const c4Img = window.CSAssets && window.CSAssets.get('bomb_c4');
     if (bomb.planted) {
       const urgency = Math.max(0, Math.min(1, 1 - bomb.timer / BOMB_TIME));
       const pulse = Math.sin(time * (5 + urgency * 18)) > 0.25;
       if (pulse) {
         ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
         ctx.beginPath();
-        ctx.arc(bomb.x, bomb.y, 24, 0, Math.PI * 2);
+        ctx.arc(bomb.x, bomb.y, 26, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.fillStyle = '#292d34';
-      ctx.fillRect(bomb.x - 9, bomb.y - 6, 18, 12);
+      if (c4Img) {
+        ctx.drawImage(c4Img, bomb.x - 14, bomb.y - 16, 28, 32);
+      } else {
+        ctx.fillStyle = '#292d34';
+        ctx.fillRect(bomb.x - 9, bomb.y - 6, 18, 12);
+      }
       ctx.fillStyle = pulse ? '#ef4444' : '#7f1d1d';
       ctx.beginPath();
-      ctx.arc(bomb.x + 3, bomb.y, 3, 0, Math.PI * 2);
+      ctx.arc(bomb.x + 2, bomb.y - 3, 3.2, 0, Math.PI * 2);
       ctx.fill();
     } else {
       ctx.strokeStyle = '#facc15';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(bomb.x, bomb.y, 13 + Math.sin(time * 5) * 2, 0, Math.PI * 2);
+      ctx.arc(bomb.x, bomb.y, 15 + Math.sin(time * 5) * 2, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.fillStyle = '#ca8a04';
-      ctx.fillRect(bomb.x - 8, bomb.y - 5, 16, 10);
+      if (c4Img) {
+        ctx.drawImage(c4Img, bomb.x - 12, bomb.y - 14, 24, 28);
+      } else {
+        ctx.fillStyle = '#ca8a04';
+        ctx.fillRect(bomb.x - 8, bomb.y - 5, 16, 10);
+      }
     }
     ctx.restore();
   }
@@ -2545,130 +2575,192 @@
       ctx.stroke();
     }
 
-    ctx.rotate(p.angle);
+    // Check if player has a crisp pixel-art 4-way sprite loaded!
+    const wCat = wObj ? (wObj.def.melee ? 'melee' : (wObj.def.slot === 2 ? 'pistol' : 'rifle')) : 'pistol';
+    const isDef = bomb.defuserId === p.id;
+    const charFrame = window.CSAssets ? window.CSAssets.getCharFrame(p.team, wCat, p.angle, isDef) : null;
+    const hasCustomSkin = isMe && wObj && (
+      wObj.def.melee
+        ? (skinLoadout.knife && skinLoadout.knife !== 'knife_default')
+        : ((skinLoadout.weapons[wObj.id] || 'default') !== 'default')
+    );
 
-    // AWP / Scout / Scoped rifle sighting beam
-    if (wObj && (wObj.def.sniper || wObj.def.scoped) && p.flashTime < 0.2) {
-      const hit = MapData.raycast(0 + p.x + Math.cos(p.angle) * 26, p.y + Math.sin(p.angle) * 26, p.angle, 900);
+    if (charFrame) {
+      // Crisp 4-way pixel-art operator sprite with subtle walk bob & facing flip!
+      const speed = Math.hypot(p.vx || 0, p.vy || 0);
+      const bobY = speed > 25 ? Math.abs(Math.sin(time * 13 + p.id)) * 3.0 : 0;
+      const drawH = 44;
+      const drawW = drawH * (charFrame.img.width / charFrame.img.height);
       ctx.save();
-      ctx.strokeStyle = isCT ? 'rgba(120,190,255,0.22)' : 'rgba(255,100,80,0.22)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(26, 0);
-      ctx.lineTo(26 + hit.dist, 0);
-      ctx.stroke();
+      ctx.translate(0, -bobY - 4);
+      if (charFrame.flipX) ctx.scale(-1, 1);
+      ctx.drawImage(charFrame.img, -drawW / 2, -drawH / 2, drawW, drawH);
       ctx.restore();
-    }
 
-    // Weapon / Knife in hands with unmistakable silhouette & equipped CS2 skin!
-    if (wObj) {
-      if (wObj.def.melee) {
-        const kSkin = isMe ? Skins.getKnifeSkin(skinLoadout.knife) : Skins.KNIFE_SKINS[0];
-        if (isMe && kSkin.id !== 'knife_default') {
+      // Pixel C4 bomb badge on carrier
+      if (p.hasBomb) {
+        const c4i = window.CSAssets.get('bomb_c4');
+        if (c4i) ctx.drawImage(c4i, -20, -24, 14, 17);
+      }
+
+      // Draw rotated sighting beam, custom equipped skin weapon overlay, & pixel muzzle flash!
+      ctx.save();
+      ctx.rotate(p.angle);
+      if (wObj && (wObj.def.sniper || wObj.def.scoped) && p.flashTime < 0.2) {
+        const hit = MapData.raycast(p.x + Math.cos(p.angle) * 24, p.y + Math.sin(p.angle) * 24, p.angle, 900);
+        ctx.strokeStyle = isCT ? 'rgba(120,190,255,0.28)' : 'rgba(255,100,80,0.28)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(24, 0);
+        ctx.lineTo(24 + hit.dist, 0);
+        ctx.stroke();
+      }
+      if (hasCustomSkin && wObj) {
+        if (wObj.def.melee) {
+          const kSkin = Skins.getKnifeSkin(skinLoadout.knife);
           ctx.save();
           ctx.shadowColor = Skins.RARITIES[kSkin.rarity].color;
           ctx.shadowBlur = 12;
-          Skins.drawKnifeModel(ctx, kSkin, 1.4, time);
+          Skins.drawKnifeModel(ctx, kSkin, 1.38, time);
           ctx.restore();
         } else {
-          Skins.drawKnifeModel(ctx, kSkin, 1.18, time);
+          const wSkin = Skins.getWeaponSkin(skinLoadout.weapons[wObj.id] || 'default');
+          Skins.drawWeaponInHand(ctx, wObj.id, wSkin, time, isCT);
         }
-      } else {
-        const wSkin = isMe
-          ? Skins.getWeaponSkin(skinLoadout.weapons[wObj.id] || 'default')
-          : Skins.WEAPON_SKINS[0];
-        Skins.drawWeaponInHand(ctx, wObj.id, wSkin, time, isCT);
       }
-    } else if (p.activeSlot === 4) {
-      ctx.fillStyle = '#94a3b8';
+      // Crisp pixel muzzle flash when firing!
+      if (time - (p.lastShotTime || -99) < 0.08 && wObj && !wObj.def.melee) {
+        const mf = window.CSAssets.get(((Math.floor(time * 60) + p.id) % 2 === 0) ? 'fx_muzzle1' : 'fx_muzzle2');
+        if (mf) ctx.drawImage(mf, 16, -12, 26, 24);
+      }
+      ctx.restore();
+      ctx.restore();
+    } else {
+      ctx.rotate(p.angle);
+
+      // AWP / Scout / Scoped rifle sighting beam
+      if (wObj && (wObj.def.sniper || wObj.def.scoped) && p.flashTime < 0.2) {
+        const hit = MapData.raycast(0 + p.x + Math.cos(p.angle) * 26, p.y + Math.sin(p.angle) * 26, p.angle, 900);
+        ctx.save();
+        ctx.strokeStyle = isCT ? 'rgba(120,190,255,0.22)' : 'rgba(255,100,80,0.22)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(26, 0);
+        ctx.lineTo(26 + hit.dist, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Weapon / Knife in hands with unmistakable silhouette & equipped CS2 skin!
+      if (wObj) {
+        if (wObj.def.melee) {
+          const kSkin = isMe ? Skins.getKnifeSkin(skinLoadout.knife) : Skins.KNIFE_SKINS[0];
+          if (isMe && kSkin.id !== 'knife_default') {
+            ctx.save();
+            ctx.shadowColor = Skins.RARITIES[kSkin.rarity].color;
+            ctx.shadowBlur = 12;
+            Skins.drawKnifeModel(ctx, kSkin, 1.4, time);
+            ctx.restore();
+          } else {
+            Skins.drawKnifeModel(ctx, kSkin, 1.18, time);
+          }
+        } else {
+          const wSkin = isMe
+            ? Skins.getWeaponSkin(skinLoadout.weapons[wObj.id] || 'default')
+            : Skins.WEAPON_SKINS[0];
+          Skins.drawWeaponInHand(ctx, wObj.id, wSkin, time, isCT);
+        }
+      } else if (p.activeSlot === 4) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.arc(14, 0, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.activeSlot === 5) {
+        ctx.fillStyle = '#eab308';
+        ctx.fillRect(10, -5, 10, 10);
+      }
+
+      // Upgraded Tactical Character Graphics (shoulders, vest, backpack/C4, headset, helmet & visor!)
+      const bob = Math.hypot(p.vx || 0, p.vy || 0) > 25 ? Math.sin(time * 14 + p.id) * 1.15 : 0;
+      ctx.save();
+      ctx.translate(bob * 0.4, 0);
+
+      // Rear tactical backpack (or glowing C4 bomb pack if carrying bomb!)
+      ctx.fillStyle = p.hasBomb ? '#92400e' : (isCT ? '#0f1f33' : '#3a2713');
+      ctx.strokeStyle = '#0a0d12';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(14, 0, 4.5, 0, Math.PI * 2);
+      ctx.roundRect(-14.5, -8.5, 8.5, 17, 3);
       ctx.fill();
-    } else if (p.activeSlot === 5) {
-      ctx.fillStyle = '#eab308';
-      ctx.fillRect(10, -5, 10, 10);
+      ctx.stroke();
+      if (p.hasBomb) {
+        ctx.fillStyle = Math.sin(time * 8) > 0 ? '#ef4444' : '#facc15';
+        ctx.beginPath(); ctx.arc(-11, 0, 2.3, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Armored shoulder pads (pauldrons)
+      const padCol = isCT ? '#1e3a5f' : '#6b4720';
+      const padTrim = isCT ? '#38bdf8' : '#f59e0b';
+      ctx.fillStyle = padCol;
+      ctx.strokeStyle = '#0c1016';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.ellipse(-1, -11.5, 8.5, 5.2, -0.18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(-1, 11.5, 8.5, 5.2, 0.18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Team accent shoulder stripes
+      ctx.strokeStyle = padTrim;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-4, -13); ctx.lineTo(3, -12.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-4, 13); ctx.lineTo(3, 12.5); ctx.stroke();
+
+      // Detailed shaded torso & Kevlar plate vest
+      const vestGrad = ctx.createRadialGradient(-2, -3, 2, -1, 0, 14);
+      vestGrad.addColorStop(0, isCT ? '#2d5785' : '#855828');
+      vestGrad.addColorStop(1, isCT ? '#13263d' : '#422c13');
+      ctx.fillStyle = vestGrad;
+      ctx.beginPath();
+      ctx.ellipse(-1, 0, 10.8, 12.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0b0e14';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // Headset ear cups (subtle tactical silhouette)
+      ctx.fillStyle = '#181e27';
+      ctx.fillRect(0.5, -10.8, 4.5, 3.2);
+      ctx.fillRect(0.5, 7.6, 4.5, 3.2);
+
+      // Shaded Helmet / Head with crisp specular rim highlight
+      const helmGrad = ctx.createRadialGradient(0.5, -3.2, 1.2, 2, 0, 9.5);
+      helmGrad.addColorStop(0, isCT ? '#7dd3fc' : '#fcd34d');
+      helmGrad.addColorStop(0.45, isCT ? '#3b82f6' : '#d97706');
+      helmGrad.addColorStop(1, isCT ? '#1d4ed8' : '#92400e');
+      ctx.fillStyle = helmGrad;
+      ctx.beginPath();
+      ctx.arc(2, 0, 8.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#090c10';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Subtle helmet ridge seam
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(2, 0, 6.2, -1.9, -0.5);
+      ctx.stroke();
+
+      // Tactical goggles / visor facing indicator
+      ctx.fillStyle = isCT ? '#0f172a' : '#27170a';
+      ctx.beginPath();
+      ctx.roundRect(6.2, -5.6, 4.6, 11.2, 2);
+      ctx.fill();
+      ctx.fillStyle = isCT ? '#bae6fd' : '#f59e0b';
+      ctx.fillRect(7.4, -4.4, 2.6, 3.6);
+      ctx.fillRect(7.4, 0.8, 2.6, 3.6);
+      ctx.restore();
+
+      ctx.restore();
     }
-
-    // Upgraded Tactical Character Graphics (shoulders, vest, backpack/C4, headset, helmet & visor!)
-    const bob = Math.hypot(p.vx || 0, p.vy || 0) > 25 ? Math.sin(time * 14 + p.id) * 1.15 : 0;
-    ctx.save();
-    ctx.translate(bob * 0.4, 0);
-
-    // Rear tactical backpack (or glowing C4 bomb pack if carrying bomb!)
-    ctx.fillStyle = p.hasBomb ? '#92400e' : (isCT ? '#0f1f33' : '#3a2713');
-    ctx.strokeStyle = '#0a0d12';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.roundRect(-14.5, -8.5, 8.5, 17, 3);
-    ctx.fill();
-    ctx.stroke();
-    if (p.hasBomb) {
-      ctx.fillStyle = Math.sin(time * 8) > 0 ? '#ef4444' : '#facc15';
-      ctx.beginPath(); ctx.arc(-11, 0, 2.3, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // Armored shoulder pads (pauldrons)
-    const padCol = isCT ? '#1e3a5f' : '#6b4720';
-    const padTrim = isCT ? '#38bdf8' : '#f59e0b';
-    ctx.fillStyle = padCol;
-    ctx.strokeStyle = '#0c1016';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.ellipse(-1, -11.5, 8.5, 5.2, -0.18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(-1, 11.5, 8.5, 5.2, 0.18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    // Team accent shoulder stripes
-    ctx.strokeStyle = padTrim;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(-4, -13); ctx.lineTo(3, -12.5); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-4, 13); ctx.lineTo(3, 12.5); ctx.stroke();
-
-    // Detailed shaded torso & Kevlar plate vest
-    const vestGrad = ctx.createRadialGradient(-2, -3, 2, -1, 0, 14);
-    vestGrad.addColorStop(0, isCT ? '#2d5785' : '#855828');
-    vestGrad.addColorStop(1, isCT ? '#13263d' : '#422c13');
-    ctx.fillStyle = vestGrad;
-    ctx.beginPath();
-    ctx.ellipse(-1, 0, 10.8, 12.8, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#0b0e14';
-    ctx.lineWidth = 1.8;
-    ctx.stroke();
-
-    // Headset ear cups (subtle tactical silhouette)
-    ctx.fillStyle = '#181e27';
-    ctx.fillRect(0.5, -10.8, 4.5, 3.2);
-    ctx.fillRect(0.5, 7.6, 4.5, 3.2);
-
-    // Shaded Helmet / Head with crisp specular rim highlight
-    const helmGrad = ctx.createRadialGradient(0.5, -3.2, 1.2, 2, 0, 9.5);
-    helmGrad.addColorStop(0, isCT ? '#7dd3fc' : '#fcd34d');
-    helmGrad.addColorStop(0.45, isCT ? '#3b82f6' : '#d97706');
-    helmGrad.addColorStop(1, isCT ? '#1d4ed8' : '#92400e');
-    ctx.fillStyle = helmGrad;
-    ctx.beginPath();
-    ctx.arc(2, 0, 8.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#090c10';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Subtle helmet ridge seam
-    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.arc(2, 0, 6.2, -1.9, -0.5);
-    ctx.stroke();
-
-    // Tactical goggles / visor facing indicator
-    ctx.fillStyle = isCT ? '#0f172a' : '#27170a';
-    ctx.beginPath();
-    ctx.roundRect(6.2, -5.6, 4.6, 11.2, 2);
-    ctx.fill();
-    ctx.fillStyle = isCT ? '#bae6fd' : '#f59e0b';
-    ctx.fillRect(7.4, -4.4, 2.6, 3.6);
-    ctx.fillRect(7.4, 0.8, 2.6, 3.6);
-    ctx.restore();
-
-    ctx.restore();
 
     // Overhead name & HP bar for teammates (or flashed icon)
     if (mode === 'playing' && viewer && p.team === viewer.team && !isMe) {
@@ -3282,9 +3374,11 @@
         }
 
         const disabled = owned || me.money < cost;
+        const iconSrc = window.CSAssets ? window.CSAssets.getWeaponIconSrc(item.id, item.kind || 'wpn') : null;
+        const iconHtml = iconSrc ? `<img class="buy-item-icon" src="${iconSrc}" alt="" />` : '';
         return `<button class="buy-item ${owned ? 'owned' : ''} ${disabled && !owned ? 'unavail' : ''}" data-buy="${item.id}" data-kind="${item.kind || 'wpn'}" data-disabled="${disabled ? '1' : '0'}">
           <div class="buy-item-top">
-            <span>${item.name}</span>
+            <span class="buy-item-name-wrap">${iconHtml}<span>${item.name}</span></span>
             <span class="buy-item-price">${owned ? 'OWNED' : `$${cost}`}</span>
           </div>
           <span class="buy-item-desc">${item.desc || ''}</span>
