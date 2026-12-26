@@ -661,91 +661,140 @@
       ctx.fillRect(x + 12, y + 2, w - 26, 2.5);
     };
 
-    if (id === 'ak47' || id === 'galil') {
-      // Curved banana mag
+    if (id === 'ak47') {
+      // AK-47: iconic wooden stock & forend, steep curved banana mag, slanted brake
       drawSteelPart(() => {
         ctx.moveTo(10, 12);
-        ctx.quadraticCurveTo(22, 42, 42, 56);
-        ctx.lineTo(58, 48);
+        ctx.quadraticCurveTo(22, 42, 44, 58);
+        ctx.lineTo(60, 49);
         ctx.quadraticCurveTo(38, 30, 32, 12);
       }, '#22262e');
-      // Angled grip
       drawSteelPart(() => {
         ctx.moveTo(-48, 12); ctx.lineTo(-64, 46); ctx.lineTo(-48, 48); ctx.lineTo(-32, 12);
-      }, '#26201a');
-      // Barrel & gas tube + front sight + muzzle brake
+      }, '#5c381c');
       drawSteelPart(() => {
         ctx.rect(74, -10, 88, 7);
         ctx.rect(158, -12, 14, 11);
         ctx.moveTo(132, -10); ctx.lineTo(140, -28); ctx.lineTo(146, -28); ctx.lineTo(142, -10);
       }, '#20262e');
-      // Main contoured AK body + angled stock + handguard
-      paintSkinnedShape(ctx, skin, -162, -24, 248, 40, shimmer, () => {
-        ctx.moveTo(-160, -8); ctx.lineTo(-160, 26); ctx.lineTo(-76, 8);
-        ctx.lineTo(-30, 14); ctx.lineTo(36, 14); ctx.lineTo(82, 8);
-        ctx.lineTo(82, -12); ctx.lineTo(38, -16); ctx.lineTo(24, -22);
-        ctx.lineTo(-62, -20); ctx.lineTo(-78, -12);
+      // Warm wood stock & upper handguard accent
+      drawSteelPart(() => {
+        ctx.moveTo(-160, -8); ctx.lineTo(-160, 26); ctx.lineTo(-78, 8); ctx.lineTo(-78, -12);
+      }, '#6e4220');
+      drawSteelPart(() => { ctx.rect(28, -12, 52, 18); }, '#7c4a24');
+      paintSkinnedShape(ctx, skin, -82, -24, 166, 38, shimmer, () => {
+        ctx.moveTo(-78, -12); ctx.lineTo(-62, -20); ctx.lineTo(24, -22);
+        ctx.lineTo(38, -16); ctx.lineTo(82, -12); ctx.lineTo(82, 8);
+        ctx.lineTo(36, 14); ctx.lineTo(-30, 14); ctx.lineTo(-78, 8);
       });
-      // Ribbed dust cover & receiver line
-      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.moveTo(-58, -6); ctx.lineTo(24, -6); ctx.stroke();
       ctx.fillStyle = '#0f1216'; ctx.fillRect(-16, -2, 22, 6);
-    } else if (id === 'awp' || id === 'ssg08') {
-      // Heavy fluted barrel + chunky muzzle brake
+    } else if (id === 'galil') {
+      // Galil AR: compact skeleton tubular folding stock, tall straight-curved 35-rd steel mag, angled ventilated handguard
       drawSteelPart(() => {
-        ctx.rect(52, -12, 124, 7);
-        ctx.rect(170, -16, 18, 15);
+        ctx.moveTo(6, 12); ctx.lineTo(18, 56); ctx.lineTo(38, 54); ctx.lineTo(28, 12);
+      }, '#2c333d');
+      drawSteelPart(() => {
+        ctx.moveTo(-46, 10); ctx.lineTo(-56, 44); ctx.lineTo(-42, 46); ctx.lineTo(-30, 10);
+      }, '#1c2128');
+      // Skeleton dual-tube wire stock!
+      drawSteelPart(() => {
+        ctx.rect(-152, -10, 74, 5);
+        ctx.rect(-152, 10, 74, 5);
+        ctx.rect(-156, -12, 10, 30);
+      }, '#2a303a');
+      drawSteelPart(() => {
+        ctx.rect(72, -9, 68, 6);
+        ctx.rect(138, -12, 12, 11);
+        ctx.moveTo(118, -9); ctx.lineTo(123, -24); ctx.lineTo(128, -24); ctx.lineTo(125, -9);
       }, '#1c222a');
-      // Folded bipod under forend
-      drawSteelPart(() => { ctx.rect(48, 6, 46, 5); }, '#14181f');
-      // Straight sniper box mag
-      drawSteelPart(() => { ctx.rect(-14, 12, 26, 22); }, '#22272f');
-      // Thumbhole sniper body
-      paintSkinnedShape(ctx, skin, -166, -18, 228, 56, shimmer, () => {
-        ctx.moveTo(-164, -10); ctx.lineTo(-164, 26); ctx.lineTo(-120, 22);
-        ctx.lineTo(-96, 12); ctx.lineTo(-68, 38); ctx.lineTo(-48, 38);
-        ctx.lineTo(-36, 12); ctx.lineTo(54, 8); ctx.lineTo(54, -12);
-        ctx.lineTo(-84, -14); ctx.lineTo(-104, -18); ctx.lineTo(-142, -16);
+      paintSkinnedShape(ctx, skin, -82, -20, 158, 36, shimmer, () => {
+        ctx.moveTo(-80, -14); ctx.lineTo(74, -14); ctx.lineTo(74, 10);
+        ctx.lineTo(32, 14); ctx.lineTo(-80, 12);
       });
-      // Thumbhole cutout
-      ctx.fillStyle = 'rgba(10, 14, 20, 0.9)';
-      ctx.beginPath(); ctx.ellipse(-102, 8, 15, 7, -0.1, 0, Math.PI * 2); ctx.fill();
-      // Large sniper scope
-      drawScope(-48, -42, 84, 16);
-    } else if (id === 'm4a1s' || id === 'm4a4') {
-      const isSil = id === 'm4a1s';
-      // STANAG curved mag
+      ctx.fillStyle = '#0f1216';
+      for (let gx = 32; gx < 66; gx += 9) ctx.fillRect(gx, -8, 5, 11);
+    } else if (id === 'awp') {
+      // AWP: heavy green thumbhole chassis, massive fluted barrel + big box muzzle brake, folded bipod, giant scope!
       drawSteelPart(() => {
-        ctx.moveTo(4, 10); ctx.quadraticCurveTo(10, 38, 24, 48);
-        ctx.lineTo(42, 44); ctx.quadraticCurveTo(28, 28, 26, 10);
-      }, '#232830');
-      // Tactical grip
+        ctx.rect(52, -13, 128, 9);
+        ctx.rect(176, -19, 22, 20);
+      }, '#181e26');
+      drawSteelPart(() => { ctx.rect(46, 8, 52, 6); }, '#12161c');
+      drawSteelPart(() => { ctx.rect(-14, 12, 28, 24); }, '#22272f');
+      paintSkinnedShape(ctx, skin, -166, -18, 228, 58, shimmer, () => {
+        ctx.moveTo(-164, -10); ctx.lineTo(-164, 28); ctx.lineTo(-120, 24);
+        ctx.lineTo(-96, 12); ctx.lineTo(-68, 40); ctx.lineTo(-48, 40);
+        ctx.lineTo(-36, 12); ctx.lineTo(54, 10); ctx.lineTo(54, -13);
+        ctx.lineTo(-84, -15); ctx.lineTo(-104, -18); ctx.lineTo(-142, -16);
+      });
+      ctx.fillStyle = 'rgba(10, 14, 20, 0.92)';
+      ctx.beginPath(); ctx.ellipse(-102, 9, 16, 8, -0.1, 0, Math.PI * 2); ctx.fill();
+      drawScope(-52, -45, 92, 19);
+    } else if (id === 'ssg08') {
+      // SSG 08 (Scout): ultra-slim lightweight sniper, open skeletal rear frame, slender long barrel, compact low optic!
+      drawSteelPart(() => {
+        ctx.rect(58, -9, 128, 4.5);
+        ctx.rect(182, -11, 10, 8.5);
+      }, '#222831');
+      drawSteelPart(() => { ctx.rect(-8, 10, 18, 16); }, '#2a3038');
+      // Slim cut-out skeletal stock + thin forend
+      paintSkinnedShape(ctx, skin, -162, -15, 224, 42, shimmer, () => {
+        ctx.moveTo(-160, -8); ctx.lineTo(-160, 18); ctx.lineTo(-124, 16);
+        ctx.lineTo(-92, 6); ctx.lineTo(-60, 32); ctx.lineTo(-44, 32);
+        ctx.lineTo(-34, 8); ctx.lineTo(60, 2); ctx.lineTo(60, -10);
+        ctx.lineTo(-76, -12); ctx.lineTo(-118, -14);
+      });
+      // Large modern cut-out slot in Scout stock
+      ctx.fillStyle = 'rgba(10, 14, 20, 0.92)';
+      ctx.beginPath(); ctx.roundRect(-146, -2, 34, 11, 4); ctx.fill();
+      drawScope(-34, -31, 68, 12);
+    } else if (id === 'm4a1s') {
+      // M4A1-S: sleek M4 + long cylindrical matte suppressor + shorter straight 20-rd mag
+      drawSteelPart(() => { ctx.rect(8, 10, 20, 32); }, '#252b34');
       drawSteelPart(() => {
         ctx.moveTo(-48, 10); ctx.lineTo(-62, 44); ctx.lineTo(-46, 46); ctx.lineTo(-32, 10);
       }, '#1c2128');
-      // Barrel & suppressor (M4A1-S)
       drawSteelPart(() => {
-        ctx.rect(76, -9, isSil ? 32 : 66, 7);
-        if (isSil) ctx.rect(104, -13, 66, 15);
-        else ctx.rect(140, -11, 14, 11);
-        ctx.moveTo(92, -9); ctx.lineTo(100, -24); ctx.lineTo(106, -24); ctx.lineTo(102, -9);
-      }, '#1b2027');
-      // M4 crane stock + flat-top receiver + rail handguard
-      paintSkinnedShape(ctx, skin, -158, -22, 242, 42, shimmer, () => {
-        ctx.moveTo(-156, -12); ctx.lineTo(-156, 22); ctx.lineTo(-132, 22);
+        ctx.rect(76, -9, 28, 7);
+        ctx.rect(100, -14, 78, 17);
+        ctx.moveTo(86, -9); ctx.lineTo(94, -24); ctx.lineTo(100, -24); ctx.lineTo(96, -9);
+      }, '#181d24');
+      paintSkinnedShape(ctx, skin, -158, -22, 240, 42, shimmer, () => {
+        ctx.moveTo(-156, -12); ctx.lineTo(-156, 20); ctx.lineTo(-132, 20);
         ctx.lineTo(-108, 2); ctx.lineTo(-62, 2); ctx.lineTo(-50, 14);
         ctx.lineTo(30, 14); ctx.lineTo(78, 10); ctx.lineTo(78, -14);
         ctx.lineTo(28, -14); ctx.lineTo(16, -20); ctx.lineTo(-60, -20);
         ctx.lineTo(-76, -12);
       });
-      // Top rail notches
+      drawSteelPart(() => { ctx.rect(-44, -27, 50, 6); }, '#181d24');
+    } else if (id === 'm4a4') {
+      // M4A4: chunky quad-rail handguard, curved 30-rd STANAG mag, birdcage muzzle brake, flat-top rail
+      drawSteelPart(() => {
+        ctx.moveTo(4, 10); ctx.quadraticCurveTo(10, 40, 26, 52);
+        ctx.lineTo(44, 46); ctx.quadraticCurveTo(30, 28, 26, 10);
+      }, '#232830');
+      drawSteelPart(() => {
+        ctx.moveTo(-48, 10); ctx.lineTo(-62, 44); ctx.lineTo(-46, 46); ctx.lineTo(-32, 10);
+      }, '#1c2128');
+      drawSteelPart(() => {
+        ctx.rect(76, -9, 62, 7);
+        ctx.rect(136, -12, 16, 12);
+        ctx.moveTo(104, -9); ctx.lineTo(112, -26); ctx.lineTo(118, -26); ctx.lineTo(114, -9);
+      }, '#1b2027');
+      paintSkinnedShape(ctx, skin, -158, -22, 240, 42, shimmer, () => {
+        ctx.moveTo(-156, -12); ctx.lineTo(-156, 24); ctx.lineTo(-124, 24);
+        ctx.lineTo(-104, 4); ctx.lineTo(-62, 4); ctx.lineTo(-50, 14);
+        ctx.lineTo(30, 14); ctx.lineTo(80, 12); ctx.lineTo(80, -16);
+        ctx.lineTo(-62, -20); ctx.lineTo(-78, -12);
+      });
       ctx.fillStyle = '#0c1016';
-      for (let rx = -52; rx < 68; rx += 10) ctx.fillRect(rx, -20, 4, 3);
+      for (let rx = -52; rx < 74; rx += 9) ctx.fillRect(rx, -20, 4, 4);
+      for (let rx = 28; rx < 74; rx += 9) ctx.fillRect(rx, 8, 5, 4);
     } else if (id === 'p90') {
-      // Top translucent horizontal magazine
+      // P90: unmistakable futuristic bullpup + top translucent horizontal magazine
       drawSteelPart(() => { ctx.rect(-56, -26, 98, 10); }, '#334155');
-      // Futuristic curved bullpup body
       paintSkinnedShape(ctx, skin, -112, -22, 210, 58, shimmer, () => {
         ctx.moveTo(-108, -14); ctx.lineTo(-108, 30); ctx.lineTo(-68, 30);
         ctx.lineTo(-42, 22); ctx.lineTo(-8, 32); ctx.lineTo(20, 30);
@@ -755,36 +804,92 @@
       ctx.fillStyle = 'rgba(10, 14, 20, 0.9)';
       ctx.beginPath(); ctx.ellipse(-48, 8, 18, 9, 0.08, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(4, 10, 14, 8, -0.1, 0, Math.PI * 2); ctx.fill();
-    } else if (id === 'aug' || id === 'sg553' || id === 'famas') {
-      const isBullpup = id === 'aug';
+    } else if (id === 'aug') {
+      // AUG: sleek Austrian bullpup with rear mag, integrated high optic, & forward vertical grip!
       drawSteelPart(() => {
-        ctx.moveTo(isBullpup ? -46 : 8, 10);
-        ctx.lineTo(isBullpup ? -38 : 18, 46);
-        ctx.lineTo(isBullpup ? -20 : 34, 42);
-        ctx.lineTo(isBullpup ? -26 : 26, 10);
+        ctx.moveTo(-70, 12); ctx.quadraticCurveTo(-64, 42, -52, 52);
+        ctx.lineTo(-34, 48); ctx.quadraticCurveTo(-42, 28, -46, 12);
+      }, '#334155');
+      drawSteelPart(() => {
+        ctx.rect(52, 10, 14, 34); // iconic forward vertical grip!
+      }, '#1c2128');
+      drawSteelPart(() => {
+        ctx.rect(76, -9, 70, 7);
+        ctx.rect(144, -12, 14, 12);
+      }, '#1c2128');
+      paintSkinnedShape(ctx, skin, -144, -20, 224, 52, shimmer, () => {
+        ctx.moveTo(-142, -12); ctx.lineTo(-142, 30); ctx.lineTo(-88, 22);
+        ctx.lineTo(-36, 14); ctx.lineTo(-22, 38); ctx.lineTo(-4, 38);
+        ctx.lineTo(8, 12); ctx.lineTo(78, 10); ctx.lineTo(78, -16); ctx.lineTo(-120, -18);
+      });
+      drawScope(-22, -40, 56, 14);
+    } else if (id === 'sg553') {
+      // SG 553: Swiss assault rifle with chunky railed forend, front curved mag, & angled ACOG scope!
+      drawSteelPart(() => {
+        ctx.moveTo(6, 10); ctx.quadraticCurveTo(18, 42, 36, 52);
+        ctx.lineTo(52, 44); ctx.quadraticCurveTo(36, 28, 30, 10);
       }, '#222831');
       drawSteelPart(() => {
-        ctx.rect(72, -8, 72, 7);
-        ctx.rect(140, -10, 14, 11);
+        ctx.moveTo(-54, 10); ctx.lineTo(-70, 44); ctx.lineTo(-52, 46); ctx.lineTo(-36, 10);
       }, '#1c2128');
-      paintSkinnedShape(ctx, skin, -138, -22, 216, 54, shimmer, () => {
-        ctx.moveTo(-136, -10); ctx.lineTo(-136, 28); ctx.lineTo(-44, 14);
-        ctx.lineTo(-26, 36); ctx.lineTo(-10, 36); ctx.lineTo(4, 14);
-        ctx.lineTo(74, 10); ctx.lineTo(74, -14); ctx.lineTo(-108, -16);
+      drawSteelPart(() => {
+        ctx.rect(76, -9, 64, 7);
+        ctx.rect(138, -12, 14, 12);
+      }, '#1c2128');
+      paintSkinnedShape(ctx, skin, -148, -22, 228, 42, shimmer, () => {
+        ctx.moveTo(-146, -12); ctx.lineTo(-146, 20); ctx.lineTo(-110, 14);
+        ctx.lineTo(-84, 8); ctx.lineTo(-68, 14); ctx.lineTo(78, 12);
+        ctx.lineTo(78, -16); ctx.lineTo(-74, -18);
       });
-      drawScope(-26, -38, 60, 13);
-    } else if (id === 'nova' || id === 'xm1014') {
-      // Tube magazine under barrel + pump handle
-      drawSteelPart(() => { ctx.rect(24, 0, 112, 8); }, '#222831');
-      drawSteelPart(() => { ctx.rect(34, -12, 138, 8); }, '#181d24');
-      drawSteelPart(() => { ctx.rect(58, -2, 38, 13); }, id === 'nova' ? '#6b4226' : '#2a3038');
-      paintSkinnedShape(ctx, skin, -162, -16, 210, 48, shimmer, () => {
-        ctx.moveTo(-160, 2); ctx.lineTo(-160, 32); ctx.lineTo(-76, 12);
+      drawScope(-34, -40, 48, 16);
+    } else if (id === 'famas') {
+      // FAMAS: unmistakable French bullpup with GIANT ARCHED CARRY HANDLE + rear straight mag + bipod!
+      drawSteelPart(() => { ctx.rect(-72, 10, 22, 44); }, '#222831'); // rear bullpup mag
+      drawSteelPart(() => {
+        ctx.rect(72, -9, 66, 7);
+        ctx.rect(134, -11, 12, 11);
+      }, '#1c2128');
+      // Tall iconic arched carry handle!
+      drawSteelPart(() => {
+        ctx.moveTo(-98, -16); ctx.lineTo(-84, -44); ctx.lineTo(54, -44);
+        ctx.lineTo(66, -16); ctx.lineTo(52, -16); ctx.lineTo(44, -32);
+        ctx.lineTo(-74, -32); ctx.lineTo(-84, -16);
+      }, '#1b2027');
+      paintSkinnedShape(ctx, skin, -138, -18, 214, 48, shimmer, () => {
+        ctx.moveTo(-136, -14); ctx.lineTo(-136, 28); ctx.lineTo(-42, 16);
+        ctx.lineTo(-22, 34); ctx.lineTo(-4, 34); ctx.lineTo(10, 14);
+        ctx.lineTo(74, 12); ctx.lineTo(74, -16); ctx.lineTo(-136, -16);
+      });
+    } else if (id === 'nova') {
+      // Nova: classic pump-action shotgun with warm wood ribbed forend & curved wooden stock!
+      drawSteelPart(() => { ctx.rect(22, 0, 110, 7); }, '#222831');
+      drawSteelPart(() => { ctx.rect(34, -12, 140, 7); }, '#181d24');
+      drawSteelPart(() => { ctx.rect(58, -3, 42, 14); }, '#7c4a24'); // wood pump!
+      ctx.fillStyle = '#3f220d';
+      for (let rx = 64; rx < 96; rx += 6) ctx.fillRect(rx, -2, 2, 12);
+      paintSkinnedShape(ctx, skin, -162, -16, 208, 48, shimmer, () => {
+        ctx.moveTo(-160, 4); ctx.lineTo(-160, 32); ctx.lineTo(-78, 12);
         ctx.lineTo(-50, 14); ctx.lineTo(46, 10); ctx.lineTo(46, -14);
         ctx.lineTo(-76, -14);
       });
+    } else if (id === 'xm1014') {
+      // XM1014: tactical auto-shotgun with pistol grip, collapsible stock, ventilated barrel shield & red bolt!
+      drawSteelPart(() => { ctx.rect(26, 2, 104, 8); }, '#222831');
+      drawSteelPart(() => { ctx.rect(32, -13, 134, 9); }, '#181d24');
+      drawSteelPart(() => { ctx.rect(52, -4, 48, 15); }, '#252b34'); // wide tactical forend
+      drawSteelPart(() => {
+        ctx.moveTo(-58, 10); ctx.lineTo(-74, 44); ctx.lineTo(-54, 46); ctx.lineTo(-38, 10);
+      }, '#1c2128');
+      paintSkinnedShape(ctx, skin, -160, -18, 210, 42, shimmer, () => {
+        ctx.moveTo(-158, -10); ctx.lineTo(-158, 20); ctx.lineTo(-124, 18);
+        ctx.lineTo(-104, 4); ctx.lineTo(-60, 4); ctx.lineTo(-42, 14);
+        ctx.lineTo(48, 12); ctx.lineTo(48, -16); ctx.lineTo(-74, -16);
+      });
+      ctx.fillStyle = '#0c1016';
+      for (let gx = 42; gx < 126; gx += 12) ctx.fillRect(gx, -11, 5, 4);
+      drawSteelPart(() => { ctx.rect(-14, -22, 42, 5); }, '#161b22');
     } else if (id === 'negev') {
-      // Huge box ammo drum + bipod + perforated barrel
+      // Negev LMG: bulky heavy chassis + giant ammo box drum + carry handle + bipod!
       drawSteelPart(() => { ctx.rect(-14, 14, 48, 38); }, '#283038');
       drawSteelPart(() => { ctx.rect(76, -10, 88, 9); ctx.rect(162, -13, 16, 14); }, '#1c222a');
       drawSteelPart(() => { ctx.rect(86, 10, 42, 6); }, '#14181f');
@@ -793,19 +898,38 @@
         ctx.lineTo(-42, 18); ctx.lineTo(78, 14); ctx.lineTo(78, -16);
         ctx.lineTo(-70, -18);
       });
-      // Carry handle
       drawSteelPart(() => { ctx.rect(-18, -32, 46, 7); }, '#1a1f26');
-    } else if (id === 'mp9' || id === 'mp7' || id === 'mac10') {
-      // Extended grip magazine
-      drawSteelPart(() => { ctx.rect(-20, 14, 18, 42); }, '#20262e');
-      // Wire folding stock
-      drawSteelPart(() => { ctx.rect(-108, -8, 48, 6); ctx.rect(-112, -14, 8, 28); }, '#262c35');
-      // Barrel tip
-      drawSteelPart(() => { ctx.rect(62, -8, 28, 8); }, '#181c22');
-      paintSkinnedShape(ctx, skin, -62, -18, 128, 36, shimmer, () => {
-        ctx.moveTo(-60, -16); ctx.lineTo(64, -14); ctx.lineTo(64, 12);
-        ctx.lineTo(18, 16); ctx.lineTo(-60, 16);
+    } else if (id === 'mp9') {
+      // MP9: ultra-compact Swiss SMG with integrated front vertical grip + flared muzzle + skeleton side stock!
+      drawSteelPart(() => { ctx.rect(-24, 14, 16, 42); }, '#20262e'); // grip mag
+      drawSteelPart(() => { ctx.rect(28, 12, 14, 28); }, '#1a2028');  // front vertical grip!
+      drawSteelPart(() => { ctx.rect(-108, -10, 52, 5); ctx.rect(-112, -14, 8, 26); }, '#2c333d');
+      drawSteelPart(() => { ctx.rect(58, -10, 24, 10); }, '#181c22');
+      paintSkinnedShape(ctx, skin, -58, -18, 118, 34, shimmer, () => {
+        ctx.moveTo(-56, -16); ctx.lineTo(58, -14); ctx.lineTo(58, 12);
+        ctx.lineTo(14, 14); ctx.lineTo(-56, 14);
       });
+    } else if (id === 'mp7') {
+      // MP7: chunky HK tactical SMG with squared upper rail, long forward grip & telescoping stock!
+      drawSteelPart(() => { ctx.rect(-20, 14, 18, 46); }, '#1c222a');
+      drawSteelPart(() => { ctx.rect(36, 12, 15, 24); }, '#1c222a');
+      drawSteelPart(() => { ctx.rect(-122, -6, 60, 6); ctx.rect(-126, -16, 10, 32); }, '#262c35');
+      drawSteelPart(() => { ctx.rect(72, -8, 24, 7); }, '#181c22');
+      paintSkinnedShape(ctx, skin, -64, -20, 138, 36, shimmer, () => {
+        ctx.moveTo(-62, -18); ctx.lineTo(72, -16); ctx.lineTo(72, 12);
+        ctx.lineTo(-62, 14);
+      });
+      ctx.fillStyle = '#0c1016';
+      for (let rx = -52; rx < 64; rx += 9) ctx.fillRect(rx, -20, 4, 3);
+    } else if (id === 'mac10') {
+      // MAC-10: unmistakable tiny chunky brick SMG with long vertical stick mag & wire pull-out stock!
+      drawSteelPart(() => { ctx.rect(-14, 16, 18, 52); }, '#20262e'); // HUGE straight stick mag!
+      drawSteelPart(() => { ctx.rect(-96, -2, 46, 4); ctx.rect(-100, -10, 6, 22); }, '#2a303a');
+      drawSteelPart(() => { ctx.rect(42, -9, 26, 10); }, '#1a1f26'); // threaded stubby barrel
+      paintSkinnedShape(ctx, skin, -52, -20, 96, 38, shimmer, () => {
+        ctx.rect(-50, -18, 92, 34);
+      });
+      ctx.fillStyle = '#0f1216'; ctx.fillRect(-10, -24, 12, 6); // top cocking knob!
     } else if (id === 'dualies') {
       // Pair of two sleek staggered Beretta M92 pistols!
       const drawBeretta = (ox, oy, alpha) => {
@@ -1350,75 +1474,123 @@
       drawWeaponBody(ctx, 8, -4.4, 21, 8.8, skin, shimmer);
       ctx.fillStyle = '#0f1216'; ctx.fillRect(16, -2.2, 6, 4.4);
       drawGlove(10, -3.6, 3.4); drawGlove(10, 3.6, 3.4);
-    } else if (id === 'glock' || id === 'p250' || id === 'fiveseven') {
-      const len = id === 'fiveseven' ? 19 : (id === 'p250' ? 16 : 17.5);
-      drawWeaponBody(ctx, 8, -3.6, len, 7.2, skin, shimmer);
+    } else if (id === 'glock') {
+      // Glock-18: compact squared flat-top black polymer slide
+      drawWeaponBody(ctx, 8, -3.5, 16.5, 7.0, skin, shimmer);
+      ctx.fillStyle = '#0f1216'; ctx.fillRect(10, -2.5, 4, 5);
       drawGlove(10.5, -3.2, 3.1); drawGlove(10.5, 3.2, 3.1);
-    } else if (id === 'awp' || id === 'ssg08') {
-      // Sniper: long precision barrel + muzzle brake + tall mounted scope + stock
-      const bLen = id === 'awp' ? 24 : 19;
-      ctx.fillStyle = '#1a2028';
-      ctx.fillRect(24, -2.2, bLen, 4.4);
-      ctx.fillRect(24 + bLen - 2, -3.2, 4.5, 6.4); // muzzle brake
-      drawWeaponBody(ctx, 4, -4.6, 22, 9.2, skin, shimmer);
-      // Scope sitting visibly on top!
-      ctx.fillStyle = '#11161d';
-      ctx.fillRect(12, -3.2, 13, 6.4);
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 0.9;
-      ctx.strokeRect(22, -2.5, 2.5, 5);
-      drawGlove(9, 4.8, 3.3); drawGlove(18, -4.8, 3.2);
+    } else if (id === 'p250') {
+      // P250: stubby compact rounded pistol
+      drawWeaponBody(ctx, 8, -3.4, 14.5, 6.8, skin, shimmer);
+      drawGlove(10, -3.0, 3.0); drawGlove(10, 3.0, 3.0);
+    } else if (id === 'fiveseven') {
+      // Five-SeveN: longer sleek wedge pistol with extended muzzle rail
+      drawWeaponBody(ctx, 8, -3.6, 20.0, 7.2, skin, shimmer);
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(25, -1.6, 2, 3.2);
+      drawGlove(10.5, -3.2, 3.1); drawGlove(10.5, 3.2, 3.1);
+    } else if (id === 'awp') {
+      // AWP: HEAVY chunky sniper barrel + oversized muzzle brake + big blue-lens scope!
+      ctx.fillStyle = '#181e26';
+      ctx.fillRect(25, -2.8, 25, 5.6);
+      ctx.fillRect(46, -4.4, 6, 8.8);
+      drawWeaponBody(ctx, 3, -5.2, 24, 10.4, skin, shimmer);
+      ctx.fillStyle = '#0e1319'; ctx.fillRect(11, -3.8, 15, 7.6);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1; ctx.strokeRect(23, -3.0, 2.8, 6);
+      drawGlove(9, 5.2, 3.3); drawGlove(19, -5.0, 3.2);
+    } else if (id === 'ssg08') {
+      // SSG 08 Scout: ultra-slim long barrel + compact optic (NO chunky brake!)
+      ctx.fillStyle = '#222831';
+      ctx.fillRect(24, -1.5, 22, 3.0);
+      drawWeaponBody(ctx, 4, -3.6, 21, 7.2, skin, shimmer);
+      ctx.fillStyle = '#11161d'; ctx.fillRect(13, -2.2, 10, 4.4);
+      drawGlove(9, 4.0, 3.1); drawGlove(18, -4.0, 3.0);
     } else if (id === 'm4a1s') {
-      // M4A1-S: rifle body + long cylindrical suppressor!
+      // M4A1-S: rifle body + long matte cylindrical suppressor!
       ctx.fillStyle = '#191e26';
-      ctx.fillRect(30, -2.6, 15, 5.2);
-      ctx.strokeStyle = '#090c10'; ctx.lineWidth = 1; ctx.strokeRect(30, -2.6, 15, 5.2);
-      drawWeaponBody(ctx, 4, -4.4, 27, 8.8, skin, shimmer);
+      ctx.fillRect(30, -2.6, 16, 5.2);
+      ctx.strokeStyle = '#090c10'; ctx.lineWidth = 1; ctx.strokeRect(30, -2.6, 16, 5.2);
+      drawWeaponBody(ctx, 4, -4.2, 27, 8.4, skin, shimmer);
       drawGlove(9, 4.6, 3.2); drawGlove(20, -4.4, 3.1);
-    } else if (id === 'ak47' || id === 'galil') {
-      // AK-47 / Galil: barrel tip + slant brake + curved side mag peeking!
-      ctx.fillStyle = '#1c2128';
-      ctx.fillRect(31, -2.0, 10, 4.0);
-      ctx.fillStyle = '#252a32';
-      ctx.fillRect(17, 3.6, 6.5, 4.8);
+    } else if (id === 'm4a4') {
+      // M4A4: open railed barrel + birdcage muzzle brake + curved mag!
+      ctx.fillStyle = '#1a1f27'; ctx.fillRect(30, -2.0, 10, 4.0);
+      ctx.fillRect(38, -2.8, 4, 5.6);
+      ctx.fillStyle = '#252b34'; ctx.fillRect(16, 3.8, 6, 4.6);
+      drawWeaponBody(ctx, 4, -4.5, 27, 9.0, skin, shimmer);
+      drawGlove(9, 4.6, 3.2); drawGlove(20, -4.4, 3.1);
+    } else if (id === 'ak47') {
+      // AK-47: wood forend/stock accents + long slant brake + big curved banana mag!
+      ctx.fillStyle = '#1c2128'; ctx.fillRect(31, -2.2, 12, 4.4);
+      ctx.fillStyle = '#252a32'; ctx.fillRect(16, 4.0, 7.5, 5.8);
       drawWeaponBody(ctx, 4, -4.4, 28, 8.8, skin, shimmer);
+      if (!isCustom) { ctx.fillStyle = '#7c4a24'; ctx.fillRect(21, -4.0, 9, 8.0); }
       drawGlove(9, 4.6, 3.2); drawGlove(21, -4.4, 3.1);
+    } else if (id === 'galil') {
+      // Galil AR: compact skeleton stock + straight steel 35-rd mag
+      ctx.fillStyle = '#1c2128'; ctx.fillRect(28, -1.9, 9, 3.8);
+      ctx.fillStyle = '#334155'; ctx.fillRect(16, 3.6, 5.5, 5.2);
+      drawWeaponBody(ctx, 6, -4.0, 23, 8.0, skin, shimmer);
+      drawGlove(10, 4.2, 3.1); drawGlove(20, -4.2, 3.1);
     } else if (id === 'p90') {
-      // P90: unmistakable chunky compact bullpup + translucent top mag
+      // P90: chunky compact bullpup + translucent top mag
       drawWeaponBody(ctx, 6, -5.2, 23, 10.4, skin, shimmer);
       ctx.fillStyle = 'rgba(148,163,184,0.6)';
       ctx.fillRect(9, -2.6, 14, 5.2);
       drawGlove(10, 5.2, 3.1); drawGlove(19, -5.2, 3.1);
     } else if (id === 'negev') {
       // Negev LMG: bulky heavy chassis + big box ammo drum on the side!
-      ctx.fillStyle = '#283038';
-      ctx.fillRect(13, 4.5, 11, 7.5);
-      ctx.fillStyle = '#1b2028';
-      ctx.fillRect(33, -2.4, 11, 4.8);
+      ctx.fillStyle = '#283038'; ctx.fillRect(13, 4.5, 12, 8.0);
+      ctx.fillStyle = '#1b2028'; ctx.fillRect(33, -2.4, 12, 4.8);
       drawWeaponBody(ctx, 4, -5.2, 30, 10.4, skin, shimmer);
       drawGlove(9, 5.2, 3.3); drawGlove(22, -5.2, 3.3);
-    } else if (id === 'nova' || id === 'xm1014') {
-      // Shotguns: thick barrel + ribbed forend
-      ctx.fillStyle = id === 'nova' ? '#6b4226' : '#2a3038';
-      ctx.fillRect(21, -4.8, 10, 9.6);
-      drawWeaponBody(ctx, 4, -4.2, 30, 8.4, skin, shimmer);
-      drawGlove(9, 4.4, 3.2); drawGlove(25, -4.5, 3.2);
-    } else if (id === 'aug' || id === 'sg553' || id === 'famas' || id === 'm4a4') {
-      // Tactical scoped/flat-top rifles
-      ctx.fillStyle = '#1a1f27';
-      ctx.fillRect(30, -2.0, 9, 4.0);
+    } else if (id === 'nova') {
+      // Nova: long slim pump shotgun with unmistakable warm wood forend!
+      ctx.fillStyle = '#7c4a24'; ctx.fillRect(20, -4.9, 11, 9.8);
+      drawWeaponBody(ctx, 4, -3.6, 32, 7.2, skin, shimmer);
+      drawGlove(9, 4.0, 3.2); drawGlove(25, -4.4, 3.2);
+    } else if (id === 'xm1014') {
+      // XM1014: chunky black tactical auto-shotgun with thick heat shield!
+      ctx.fillStyle = '#1e242c'; ctx.fillRect(22, -5.2, 13, 10.4);
+      ctx.fillStyle = '#11161d'; ctx.fillRect(10, -2.2, 14, 4.4);
+      drawWeaponBody(ctx, 4, -4.4, 29, 8.8, skin, shimmer);
+      drawGlove(9, 4.6, 3.2); drawGlove(25, -4.6, 3.2);
+    } else if (id === 'aug') {
+      // AUG: bullpup with rear mag + forward grip + high optic!
+      ctx.fillStyle = '#1a1f27'; ctx.fillRect(30, -2.0, 10, 4.0);
       drawWeaponBody(ctx, 4, -4.4, 27, 8.8, skin, shimmer);
-      if (id === 'aug' || id === 'sg553') {
-        ctx.fillStyle = '#11161d';
-        ctx.fillRect(13, -2.8, 10, 5.6);
-      }
-      drawGlove(9, 4.6, 3.2); drawGlove(20, -4.4, 3.1);
+      ctx.fillStyle = '#11161d'; ctx.fillRect(12, -2.8, 10, 5.6);
+      ctx.fillStyle = '#334155'; ctx.fillRect(7, 4.2, 5, 4.2);
+      drawGlove(9, 4.6, 3.2); drawGlove(22, -4.4, 3.1);
+    } else if (id === 'sg553') {
+      // SG 553: long sniper-like assault rifle + angled ACOG optic + front curved mag
+      ctx.fillStyle = '#1a1f27'; ctx.fillRect(30, -2.0, 10, 4.0);
+      ctx.fillStyle = '#252b34'; ctx.fillRect(18, 3.8, 6, 4.6);
+      drawWeaponBody(ctx, 4, -4.4, 27, 8.8, skin, shimmer);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(11, -3.2, 9, 6.4);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 0.8; ctx.strokeRect(11, -3.2, 9, 6.4);
+      drawGlove(9, 4.6, 3.2); drawGlove(21, -4.4, 3.1);
+    } else if (id === 'famas') {
+      // FAMAS: bullpup with wide top carry handle spine!
+      ctx.fillStyle = '#1a1f27'; ctx.fillRect(28, -2.0, 9, 4.0);
+      drawWeaponBody(ctx, 4, -4.6, 25, 9.2, skin, shimmer);
+      ctx.fillStyle = '#0c1016'; ctx.fillRect(9, -1.8, 16, 3.6);
+      drawGlove(10, 4.8, 3.2); drawGlove(21, -4.4, 3.1);
+    } else if (id === 'mp9') {
+      // MP9: ultra-compact Swiss SMG + forward grip
+      ctx.fillStyle = '#1e242c'; ctx.fillRect(23, -1.8, 6, 3.6);
+      drawWeaponBody(ctx, 7, -3.8, 18, 7.6, skin, shimmer);
+      drawGlove(10, 4.0, 3.0); drawGlove(20, -3.8, 3.0);
+    } else if (id === 'mp7') {
+      // MP7: chunky tactical HK SMG with longer rail body
+      ctx.fillStyle = '#1e242c'; ctx.fillRect(27, -2.0, 7, 4.0);
+      ctx.fillStyle = '#252b34'; ctx.fillRect(14, 3.6, 5, 4.4);
+      drawWeaponBody(ctx, 5, -4.2, 23, 8.4, skin, shimmer);
+      drawGlove(10, 4.4, 3.1); drawGlove(20, -4.2, 3.0);
     } else {
-      // SMGs (MP9, MP7, MAC-10)
-      ctx.fillStyle = '#20262e';
-      ctx.fillRect(15, 3.4, 5, 4.4);
-      drawWeaponBody(ctx, 6, -4.0, 21, 8.0, skin, shimmer);
-      drawGlove(10, 4.2, 3.1); drawGlove(19, -4.0, 3.0);
+      // MAC-10: tiny stubby boxy brick SMG + long sticking-out side mag!
+      ctx.fillStyle = '#20262e'; ctx.fillRect(13, 3.6, 4.5, 6.2);
+      drawWeaponBody(ctx, 8, -4.4, 15, 8.8, skin, shimmer);
+      drawGlove(10, 4.2, 3.0); drawGlove(17, -4.2, 3.0);
     }
 
     ctx.restore();
