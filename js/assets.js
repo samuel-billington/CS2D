@@ -139,31 +139,35 @@
     return k && loaded[k] ? ASSET_LIST[k] : null;
   }
 
-  // Pick crisp 4-way sprite + horizontal flip for top-down 3/4 character rendering
+  // Pick crisp 4-way sprite + horizontal flip so operator HEAD & BODY ALWAYS face the exact aim direction!
   function getCharFrame(team, wpnCategory, angle, isDefusing) {
     const prefix = team === 'CT' ? 'ct_' : 't_';
-    if (isDefusing && team === 'CT' && loaded.ct_defuse) {
-      return { img: imgs.ct_defuse, flipX: Math.cos(angle) < 0, dir: 'side' };
-    }
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
+    if (isDefusing && team === 'CT' && loaded.ct_defuse) {
+      return { img: imgs.ct_defuse, flipX: cos < 0, dir: 'side' };
+    }
     const isKnife = wpnCategory === 'melee';
     const isPistol = wpnCategory === 'pistol';
 
+    // Side view (east/west): sprite faces RIGHT (+x); flip horizontally for LEFT (-x)!
     if (Math.abs(cos) >= Math.abs(sin) * 0.72) {
-      // Side view (right by default, flip for left!)
       let key = isKnife && team === 'T' ? 't_knife_side' : (isPistol ? `${prefix}pistol_side` : `${prefix}rifle_side`);
       const img = get(key) || get(`${prefix}rifle_side`);
       return img ? { img, flipX: cos < 0, dir: 'side' } : null;
     }
+    // Aiming UP (north, sin < 0): ALWAYS show BACK of head (never reversed front sprite!)
     if (sin < 0) {
-      const key = isPistol ? `${prefix}pistol_up` : `${prefix}rifle_up`;
+      // Note: t_pistol_up.png from Sheet A was actually a front view, so always use true back views!
+      const key = (team === 'CT' && isPistol) ? 'ct_pistol_up' : `${prefix}rifle_up`;
       const img = get(key) || get(`${prefix}rifle_up`);
-      return img ? { img, flipX: false, dir: 'up' } : null;
+      return img ? { img, flipX: cos < -0.15, dir: 'up' } : null;
     }
-    const key = isPistol ? `${prefix}pistol_down` : `${prefix}rifle_down`;
+    // Aiming DOWN (south, sin >= 0): ALWAYS show FRONT face (never reversed back sprite!)
+    // Note: ct_pistol_down.png from Sheet A was actually a back view, so always use true front views!
+    const key = (team === 'T' && isPistol) ? 't_pistol_down' : `${prefix}rifle_down`;
     const img = get(key) || get(`${prefix}rifle_down`);
-    return img ? { img, flipX: false, dir: 'down' } : null;
+    return img ? { img, flipX: cos < -0.15, dir: 'down' } : null;
   }
 
   window.CSAssets = {

@@ -96,9 +96,9 @@
   ];
 
   const floorZones = [
-    // Deep turquoise canyon rivers flowing right underneath the bridges!
+    // Deep turquoise canyon rivers flowing neatly under the bridge network!
     { x: 60, y: 1135, w: 2640, h: 150, kind: 'water' },
-    { x: 1305, y: 600, w: 150, h: 1220, kind: 'water' },
+    { x: 1305, y: 740, w: 150, h: 940, kind: 'water' },
     // Lush elevated green valley terraces
     { x: 60, y: 60, w: 620, h: 520, kind: 'mosaic' },   // B Citadel
     { x: 2080, y: 60, w: 620, h: 520, kind: 'mosaic' }, // A Citadel

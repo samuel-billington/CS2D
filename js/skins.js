@@ -1602,6 +1602,7 @@
     const w = canvas.width, h = canvas.height;
     ctx.clearRect(0, 0, w, h);
     ctx.save();
+    if ('filter' in ctx) ctx.filter = 'brightness(1.42) contrast(1.18)';
     ctx.translate(w / 2, h / 2 + 1);
     const scale = (wpnId === 'awp' || wpnId === 'ssg08' || wpnId === 'negev') ? 0.255
       : (wpnId === 'ak47' || wpnId === 'm4a4' || wpnId === 'm4a1s' || wpnId === 'aug' || wpnId === 'sg553' || wpnId === 'famas' || wpnId === 'galil' || wpnId === 'nova' || wpnId === 'xm1014') ? 0.285
