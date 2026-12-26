@@ -1424,6 +1424,21 @@
     ctx.restore();
   }
 
+  function renderMiniWeaponIcon(canvas, wpnId, skinObj) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    ctx.translate(w / 2, h / 2 + 1);
+    const scale = (wpnId === 'awp' || wpnId === 'ssg08' || wpnId === 'negev') ? 0.255
+      : (wpnId === 'ak47' || wpnId === 'm4a4' || wpnId === 'm4a1s' || wpnId === 'aug' || wpnId === 'sg553' || wpnId === 'famas' || wpnId === 'galil' || wpnId === 'nova' || wpnId === 'xm1014') ? 0.285
+      : 0.34;
+    ctx.scale(scale, scale);
+    drawRealisticWeapon(ctx, wpnId, skinObj || WEAPON_SKINS[0], 0);
+    ctx.restore();
+  }
+
   window.CSSkins = {
     RARITIES,
     WEAPON_SKINS,
@@ -1435,6 +1450,8 @@
     drawWeaponBody,
     drawWeaponInHand,
     drawKnifeModel,
+    drawRealisticWeapon,
+    renderMiniWeaponIcon,
     renderPreview,
   };
 })();

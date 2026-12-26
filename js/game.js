@@ -2603,7 +2603,7 @@
         if (c4i) ctx.drawImage(c4i, -20, -24, 14, 17);
       }
 
-      // Draw rotated sighting beam, custom equipped skin weapon overlay, & pixel muzzle flash!
+      // Draw rotated sighting beam, ALWAYS-DISTINCT weapon silhouette + equipped skin, & pixel muzzle flash!
       ctx.save();
       ctx.rotate(p.angle);
       if (wObj && (wObj.def.sniper || wObj.def.scoped) && p.flashTime < 0.2) {
@@ -2615,16 +2615,22 @@
         ctx.lineTo(24 + hit.dist, 0);
         ctx.stroke();
       }
-      if (hasCustomSkin && wObj) {
+      if (wObj) {
         if (wObj.def.melee) {
-          const kSkin = Skins.getKnifeSkin(skinLoadout.knife);
-          ctx.save();
-          ctx.shadowColor = Skins.RARITIES[kSkin.rarity].color;
-          ctx.shadowBlur = 12;
-          Skins.drawKnifeModel(ctx, kSkin, 1.38, time);
-          ctx.restore();
+          const kSkin = isMe ? Skins.getKnifeSkin(skinLoadout.knife) : Skins.KNIFE_SKINS[0];
+          if (isMe && kSkin.id !== 'knife_default') {
+            ctx.save();
+            ctx.shadowColor = Skins.RARITIES[kSkin.rarity].color;
+            ctx.shadowBlur = 12;
+            Skins.drawKnifeModel(ctx, kSkin, 1.38, time);
+            ctx.restore();
+          } else {
+            Skins.drawKnifeModel(ctx, kSkin, 1.18, time);
+          }
         } else {
-          const wSkin = Skins.getWeaponSkin(skinLoadout.weapons[wObj.id] || 'default');
+          const wSkin = isMe
+            ? Skins.getWeaponSkin(skinLoadout.weapons[wObj.id] || 'default')
+            : Skins.WEAPON_SKINS[0];
           Skins.drawWeaponInHand(ctx, wObj.id, wSkin, time, isCT);
         }
       }
@@ -3374,9 +3380,17 @@
         }
 
         const disabled = owned || me.money < cost;
-        const iconSrc = window.CSAssets ? window.CSAssets.getWeaponIconSrc(item.id, item.kind || 'wpn') : null;
-        const iconHtml = iconSrc ? `<img class="buy-item-icon" src="${iconSrc}" alt="" />` : '';
-        return `<button class="buy-item ${owned ? 'owned' : ''} ${disabled && !owned ? 'unavail' : ''}" data-buy="${item.id}" data-kind="${item.kind || 'wpn'}" data-disabled="${disabled ? '1' : '0'}">
+        const kind = item.kind || 'wpn';
+        let iconHtml = '';
+        if (kind === 'wpn' && WEAPONS[item.id]) {
+          iconHtml = `<canvas class="buy-item-icon-cv" width="110" height="44" data-wpn-icon="${item.id}"></canvas>`;
+        } else if (kind === 'nade' && item.id === 'molly') {
+          iconHtml = `<span class="buy-item-emoji">🔥</span>`;
+        } else {
+          const iconSrc = window.CSAssets ? window.CSAssets.getWeaponIconSrc(item.id, kind) : null;
+          iconHtml = iconSrc ? `<img class="buy-item-icon" src="${iconSrc}" alt="" />` : '';
+        }
+        return `<button class="buy-item ${owned ? 'owned' : ''} ${disabled && !owned ? 'unavail' : ''}" data-buy="${item.id}" data-kind="${kind}" data-disabled="${disabled ? '1' : '0'}">
           <div class="buy-item-top">
             <span class="buy-item-name-wrap">${iconHtml}<span>${item.name}</span></span>
             <span class="buy-item-price">${owned ? 'OWNED' : `$${cost}`}</span>
@@ -3386,6 +3400,12 @@
       }).join('');
       return `<div class="buy-col"><div class="buy-col-title">${col.title}</div>${itemsHtml}</div>`;
     }).join('');
+
+    buyGridEl.querySelectorAll('canvas[data-wpn-icon]').forEach(cv => {
+      const wid = cv.dataset.wpnIcon;
+      const sk = Skins.getWeaponSkin(skinLoadout.weapons[wid] || 'default');
+      Skins.renderMiniWeaponIcon(cv, wid, sk);
+    });
 
     buyGridEl.querySelectorAll('.buy-item').forEach(btn => {
       btn.addEventListener('click', () => {
